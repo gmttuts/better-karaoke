@@ -500,4 +500,10 @@
   "Dịch sang": "Übersetzen in",
   "Nguồn": "Quellen",
   "(Gốc)": "(Original)",
+  "Ánh sáng nền": "Umgebungslicht",
+  "Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension": "Die Farben des Videos leuchten rund um das Bild. Helligkeit und Größe stellst du im Einstellungsfenster der Erweiterung ein",
+  "Màu của video toả ra quanh khung hình, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts": "Die Farben des Videos leuchten rund um das Bild, wie ein Licht hinter dem Fernseher. Nicht im Vollbild und bei Shorts",
+  "Màu video toả ra xung quanh": "Videofarben leuchten ringsum",
+  "Độ sáng": "Helligkeit",
+  "Độ lan": "Größe",
 };

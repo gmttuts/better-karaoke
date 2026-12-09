@@ -500,4 +500,10 @@
   "Dịch sang": "Traducir al",
   "Nguồn": "Fuentes",
   "(Gốc)": "(Original)",
+  "Ánh sáng nền": "Luz ambiental",
+  "Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension": "Los colores del vídeo brillan alrededor de la imagen. Ajusta el brillo y el tamaño en la ventana de ajustes de la extensión",
+  "Màu của video toả ra quanh khung hình, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts": "Los colores del vídeo brillan alrededor de la imagen, como una luz detrás del televisor. No en pantalla completa ni en Shorts",
+  "Màu video toả ra xung quanh": "Los colores del vídeo brillan alrededor",
+  "Độ sáng": "Brillo",
+  "Độ lan": "Tamaño",
 };

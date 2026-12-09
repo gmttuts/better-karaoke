@@ -500,4 +500,10 @@
   "Dịch sang": "번역할 언어",
   "Nguồn": "소스",
   "(Gốc)": "(원문)",
+  "Ánh sáng nền": "앰비언트 라이트",
+  "Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension": "영상의 색이 화면 주위로 퍼집니다. 밝기와 범위는 확장 프로그램 설정 창에서 조정하세요",
+  "Màu của video toả ra quanh khung hình, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts": "영상의 색이 화면 주위로 퍼집니다. TV 뒤의 조명처럼요. 전체 화면과 Shorts에서는 표시되지 않습니다",
+  "Màu video toả ra xung quanh": "영상 색을 주위로 퍼뜨리기",
+  "Độ sáng": "밝기",
+  "Độ lan": "범위",
 };

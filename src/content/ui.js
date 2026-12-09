@@ -741,6 +741,9 @@ BYL.ui = (() => {
     // Whether 🎤 Karaoke comes on by itself for each video (off at first);
     // the switch at the top only covers the video being watched.
     const autoBtn = item('', () => BYL.settings.set({ karaokeAuto: !BYL.settings.value.karaokeAuto }).then(paintAuto));
+    // Ánh sáng nền: the video's colours glow around it (ambient.js); strength
+    // and size are set in the popup.
+    const ambBtn = item('', () => BYL.settings.set({ ambient: !BYL.settings.value.ambient }).then(() => (paintAmbient(), BYL.ambient.update())));
     // (menu items: see the layout block below)
     menuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -941,6 +944,7 @@ BYL.ui = (() => {
     findBtn.replaceChildren(ico('search', 20), el('span', 'mt', L('🔍 Tìm theo tên').replace(/^🔍\s*/, '')));
     favBtn.classList.add('mi');
     autoBtn.classList.add('mi');
+    ambBtn.classList.add('mi');
     lang.classList.add('mi');
     menu.append(
       findBtn,
@@ -948,6 +952,7 @@ BYL.ui = (() => {
       menuSep(),
       favBtn,
       autoBtn,
+      ambBtn,
       lang
     );
     void pipBtn;
@@ -1049,7 +1054,7 @@ BYL.ui = (() => {
     root.append(wrap);
 
     Object.assign(P, { overlayBtnH, back, dock, saBtn, tools, speedChip, vocalChip, keyStep, syncIcon, pinList, transChip, gallery, popSet, placePop, openPop, closePop, repop, pickAnchor: null });
-    Object.assign(P, { wrap, songTitle, songArtist, status, picks, autoBtn, resetBtn, khint, select, overlayBtn, pipBtn, offLabel, warn, lines, open, kchips, klist,
+    Object.assign(P, { wrap, songTitle, songArtist, status, picks, autoBtn, ambBtn, resetBtn, khint, select, overlayBtn, pipBtn, offLabel, warn, lines, open, kchips, klist,
       row2, row3, row4, favBtn, hlist, hAll, hFav, historyTab, nav, modeBtns, lyricTab, karaokeTab, menu, lookSel, posBtn, studioBtn, chanBtn, studio, note, syncBtn, editor, grip, pinCount, rowT, transSel, swapBtn, rowTr, trBtn, trLang, trSwap,
       tapBtn, tapbar, keyLabel, vocalBtn, vocalAmt, speedBtns, speedRange, speedLabel, starBtn });
     editBtn.addEventListener('click', () => openEditor());
@@ -1078,6 +1083,7 @@ BYL.ui = (() => {
     });
     setMode(BYL.settings.value.panelMode, false);
     paintAuto();
+    paintAmbient();
     paintDock();
     menuBtn.addEventListener('click', () => closePop());
     select.addEventListener('change', () => {
@@ -2910,6 +2916,14 @@ BYL.ui = (() => {
     P.autoBtn.classList.toggle('on', on);
   }
 
+  function paintAmbient() {
+    if (!P) return;
+    const on = !!BYL.settings.value.ambient;
+    P.ambBtn.replaceChildren(ico(on ? 'boxOn' : 'boxOff', 20), el('span', 'mt', L('Ánh sáng nền')));
+    P.ambBtn.title = L('Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension');
+    P.ambBtn.classList.toggle('on', on);
+  }
+
   function setOverlay(on, byUser) {
     state.overlayOn = on;
     for (const b of [P.overlayBtn, P.overlayBtnH]) {
@@ -3383,7 +3397,7 @@ BYL.ui = (() => {
     const v = video();
     return state.current && v ? position(v.currentTime).i : -1;
   };
-  const api = { paintAuto, captionsReady: () => paintSync(), lineNow, mount, remount, relang, stale, hide, setOverlay, reset, setSong, setSourceStatus, addCandidates, state, actions, onLoadSource: null };
+  const api = { paintAuto, paintAmbient, captionsReady: () => paintSync(), lineNow, mount, remount, relang, stale, hide, setOverlay, reset, setSong, setSourceStatus, addCandidates, state, actions, onLoadSource: null };
   const ctx = { P, S, ico, addCandidates, api, baseId, choose, closeEditor, effT, el, frame, maybeAutoPick, renderLines, renderSelect, saveCustom, saveWarps, say, setOffset, setSourceStatus, singable, slot, slotFor, state, stopTap, tap, tapping, video };
   for (const k of ['editor', 'tap', 'tabs', 'compare']) parts[k] = BYL.uiParts[k](ctx);
   return api;

@@ -500,4 +500,10 @@
   "Dịch sang": "Перевести на",
   "Nguồn": "Источники",
   "(Gốc)": "(Оригинал)",
+  "Ánh sáng nền": "Фоновая подсветка",
+  "Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension": "Цвета видео светятся вокруг кадра. Яркость и размер настраиваются в окне настроек расширения",
+  "Màu của video toả ra quanh khung hình, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts": "Цвета видео светятся вокруг кадра, как подсветка за телевизором. Не работает в полноэкранном режиме и в Shorts",
+  "Màu video toả ra xung quanh": "Цвета видео светятся вокруг",
+  "Độ sáng": "Яркость",
+  "Độ lan": "Размер",
 };

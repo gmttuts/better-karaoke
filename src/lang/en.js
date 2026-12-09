@@ -500,4 +500,10 @@
   "Dịch sang": "Translate into",
   "Nguồn": "Sources",
   "(Gốc)": "(Original)",
+  "Ánh sáng nền": "Ambient light",
+  "Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension": "The video's colours glow around the picture. Set brightness and size in the extension's settings window",
+  "Màu của video toả ra quanh khung hình, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts": "The video's colours glow around the picture, like a light behind a TV. Not in fullscreen or on Shorts",
+  "Màu video toả ra xung quanh": "Video colours glow around it",
+  "Độ sáng": "Brightness",
+  "Độ lan": "Size",
 };

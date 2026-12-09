@@ -500,4 +500,10 @@
   "Dịch sang": "แปลเป็น",
   "Nguồn": "แหล่งที่มา",
   "(Gốc)": "(ต้นฉบับ)",
+  "Ánh sáng nền": "แสงรอบวิดีโอ",
+  "Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension": "สีของวิดีโอเรืองออกรอบภาพ ปรับความสว่างและขนาดได้ในหน้าตั้งค่าของส่วนขยาย",
+  "Màu của video toả ra quanh khung hình, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts": "สีของวิดีโอเรืองออกรอบภาพ เหมือนไฟหลังทีวี ไม่แสดงในโหมดเต็มจอและ Shorts",
+  "Màu video toả ra xung quanh": "ให้สีวิดีโอเรืองรอบภาพ",
+  "Độ sáng": "ความสว่าง",
+  "Độ lan": "ขนาด",
 };

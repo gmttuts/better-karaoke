@@ -20,6 +20,7 @@
     const alive = () => my === run;
 
     const settings = await BYL.settings.load();
+    BYL.ambient.update();
     if (!settings.enabled) {
       BYL.ui.hide();
       return;
@@ -159,6 +160,13 @@
         run++;
         BYL.ui.hide();
       }
+    }
+    // Ánh sáng nền: switched or adjusted in the popup or the ⋮ menu.
+    const amb = ['ambient', 'ambientStrength', 'ambientSize'].filter((k) => changes[k]);
+    for (const k of amb) BYL.settings.value[k] = changes[k].newValue ?? BYL.DEFAULTS[k];
+    if (amb.length || changes.enabled) {
+      BYL.ambient.update();
+      BYL.ui.paintAmbient?.();
     }
     if (changes.captionSync) {
       BYL.settings.value.captionSync = !!changes.captionSync.newValue;

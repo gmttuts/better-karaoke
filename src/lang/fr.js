@@ -500,4 +500,10 @@
   "Dịch sang": "Traduire en",
   "Nguồn": "Sources",
   "(Gốc)": "(Original)",
+  "Ánh sáng nền": "Lumière ambiante",
+  "Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension": "Les couleurs de la vidéo rayonnent autour de l'image. Réglez la luminosité et la taille dans la fenêtre des paramètres de l'extension",
+  "Màu của video toả ra quanh khung hình, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts": "Les couleurs de la vidéo rayonnent autour de l'image, comme une lumière derrière la télé. Pas en plein écran ni sur les Shorts",
+  "Màu video toả ra xung quanh": "Les couleurs de la vidéo rayonnent autour",
+  "Độ sáng": "Luminosité",
+  "Độ lan": "Taille",
 };

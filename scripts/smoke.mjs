@@ -217,6 +217,33 @@ try {
     const note = await ev(`return document.getElementById('byl-panel-host').shadowRoot.querySelector('.note').textContent`);
     check('Trang gửi LRCLIB mở và điền sẵn lời', !!filled?.track && filled.lines > 3 && filled.send === true, JSON.stringify(filled) + ' ' + (filled ? '' : note + ' ' + targetInfos.map((t) => t.url).join(' ')));
   }
+  // Ánh sáng nền from the ⋮ menu: a glow sized past the video, with the
+  // frame's colours on its canvas; off again removes it.
+  {
+    // Earlier steps opened other tabs; the glow sleeps while its tab is hidden.
+    await send('Page.bringToFront', {}, sessionId);
+    // It also waits for the picture: play (muted, so no click is needed).
+    await ev(`const v = document.querySelector('#movie_player video'); v.muted = true; await v.play().catch(() => {});`);
+    const toggle = () => ev(`
+      const b = [...document.getElementById('byl-panel-host').shadowRoot.querySelectorAll('.menu .mi')].find((x) => /Ánh sáng nền|Ambient light/.test(x.textContent));
+      b?.click();
+      return !!b;`);
+    const found = await toggle();
+    await sleep(2500);
+    const amb = await ev(`
+      const box = document.getElementById('byl-ambient');
+      const v = document.querySelector('#movie_player video');
+      if (!box || !v) return { box: !!box, video: !!v, hidden: document.hidden, cin: !!document.getElementById('cinematics-container'), path: location.pathname };
+      const r = box.getBoundingClientRect();
+      const c = box.querySelector('canvas');
+      let lit = null;
+      try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; lit = d.some((x, i) => i % 4 < 3 && x > 40); } catch (e) { lit = 'tainted'; }
+      return { shown: getComputedStyle(box).display !== 'none', wider: r.width > v.getBoundingClientRect().width, lit, ytHidden: getComputedStyle(document.querySelector('#cinematics') || document.body).display === 'none' || !document.querySelector('#cinematics') };`);
+    await toggle();
+    await sleep(800);
+    const gone = await ev(`return !document.getElementById('byl-ambient')`);
+    check('Ánh sáng nền bật/tắt từ menu ⋮', found && amb?.shown && amb.wider && amb.lit === true && gone, JSON.stringify({ found, ...amb, gone }));
+  }
   // 🎙 opens the score window, which connects to this tab.
   await ev(`document.getElementById('byl-panel-host').shadowRoot.querySelector('button.mic').click()`);
   await sleep(3000);

@@ -16,11 +16,14 @@ const DEFAULTS = {
   captionSync: false,
   karaokeAuto: false,
   commentPages: 5,
+  ambient: false,
+  ambientStrength: 70,
+  ambientSize: 50,
 };
 
 document.getElementById('ver').textContent = 'v' + chrome.runtime.getManifest().version;
 
-const LIVE = ['enabled', 'karaokeAuto', 'captionSync'];
+const LIVE = ['enabled', 'karaokeAuto', 'captionSync', 'ambient', 'ambientStrength', 'ambientSize'];
 const saved = document.getElementById('saved');
 let timer;
 
@@ -36,6 +39,7 @@ chrome.storage.sync.get(DEFAULTS).then((values) => {
     if (input.type === 'checkbox') input.checked = !!values[k];
     else input.value = values[k];
     if (k === 'enabled') document.body.classList.toggle('off', !input.checked);
+    if (k === 'ambient') document.body.classList.toggle('amb-off', !input.checked);
     input.addEventListener('change', async () => {
       let v = input.type === 'checkbox' ? input.checked : input.tagName === 'SELECT' ? input.value : Number(input.value);
       if (input.type === 'number') {
@@ -44,6 +48,7 @@ chrome.storage.sync.get(DEFAULTS).then((values) => {
       }
       await chrome.storage.sync.set({ [k]: v });
       if (k === 'enabled') document.body.classList.toggle('off', !v);
+      if (k === 'ambient') document.body.classList.toggle('amb-off', !v);
       // The page's text was swapped once on load: reload it in the new language.
       if (k === 'uiLang') return location.reload();
       // These two reach open YouTube tabs right away (main.js listens).

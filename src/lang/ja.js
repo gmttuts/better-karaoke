@@ -500,4 +500,10 @@
   "Dịch sang": "翻訳先",
   "Nguồn": "ソース",
   "(Gốc)": "(原文)",
+  "Ánh sáng nền": "アンビエントライト",
+  "Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension": "動画の色が画面のまわりに広がります。明るさと広がりは拡張機能の設定ウィンドウで調整できます",
+  "Màu của video toả ra quanh khung hình, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts": "動画の色が画面のまわりに広がります。テレビの背面ライトのように。全画面と Shorts では表示されません",
+  "Màu video toả ra xung quanh": "動画の色をまわりに広げる",
+  "Độ sáng": "明るさ",
+  "Độ lan": "広がり",
 };

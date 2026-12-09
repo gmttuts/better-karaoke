@@ -500,4 +500,10 @@
   "Dịch sang": "Terjemahkan ke",
   "Nguồn": "Sumber",
   "(Gốc)": "(Asli)",
+  "Ánh sáng nền": "Cahaya ambien",
+  "Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension": "Warna video berpendar di sekitar gambar. Atur kecerahan dan ukurannya di jendela setelan ekstensi",
+  "Màu của video toả ra quanh khung hình, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts": "Warna video berpendar di sekitar gambar, seperti lampu di belakang TV. Tidak aktif di layar penuh dan Shorts",
+  "Màu video toả ra xung quanh": "Warna video berpendar di sekitarnya",
+  "Độ sáng": "Kecerahan",
+  "Độ lan": "Ukuran",
 };

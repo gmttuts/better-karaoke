@@ -70,6 +70,7 @@
         "src/content/export.js",
         "src/content/keys.js",
         "src/content/score.js",
+        "src/content/ambient.js",
         "src/content/main.js"
       ],
       "run_at": "document_idle"

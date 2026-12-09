@@ -31,6 +31,9 @@ BYL.DEFAULTS = {
   singTools: true, // Hát cùng: speed, vocal cut, key and the mic in the panel's dock
   panelMode: 'sing', // 🎤 Hát · ✏️ Chỉnh lời · 🎬 Karaoke
   linesHeight: 0, // lyric list height set by dragging its bottom edge (0 = auto)
+  ambient: false, // Ánh sáng nền: the video's colours glow around it (ambient.js)
+  ambientStrength: 70, // 0–100, how bright the glow is
+  ambientSize: 50, // 0–100, how far it reaches
 };
 
 // Shorts play in their own player and page layout.

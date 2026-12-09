@@ -500,4 +500,10 @@
   "Dịch sang": "翻译成",
   "Nguồn": "来源",
   "(Gốc)": "(原文)",
+  "Ánh sáng nền": "环境光",
+  "Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension": "视频的颜色在画面周围发光。亮度和范围可在扩展的设置窗口中调整",
+  "Màu của video toả ra quanh khung hình, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts": "视频的颜色在画面周围发光，就像电视背后的灯。全屏和 Shorts 中不显示",
+  "Màu video toả ra xung quanh": "视频颜色向四周发光",
+  "Độ sáng": "亮度",
+  "Độ lan": "范围",
 };
