@@ -663,4 +663,7 @@
   "Trượt ngang": "Deslizar de lado",
   "Phóng to": "Zoom",
   "Nhòe": "Desfoque",
+  "Tắt": "Desligar",
+  "Mới: Ánh sáng nền": "Novo: Luz ambiente",
+  "Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Bấm nút này để tắt hay bật lại; chỉnh độ lan, độ sáng… bằng nút mặt trời trên thanh điều khiển video.": "As cores do vídeo iluminam a página toda, como uma luz atrás da tela. Toque neste botão para desligar ou ligar de novo; ajuste o alcance, o brilho… no botão de sol na barra de controles do vídeo.",
 };

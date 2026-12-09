@@ -663,4 +663,7 @@
   "Trượt ngang": "옆으로 밀기",
   "Phóng to": "확대",
   "Nhòe": "흐림",
+  "Tắt": "끄기",
+  "Mới: Ánh sáng nền": "새 기능: 앰비언트 라이트",
+  "Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Bấm nút này để tắt hay bật lại; chỉnh độ lan, độ sáng… bằng nút mặt trời trên thanh điều khiển video.": "영상의 색이 화면 뒤 조명처럼 페이지 전체로 퍼집니다. 이 버튼으로 끄고 켤 수 있고, 퍼짐·밝기 등은 영상 컨트롤 바의 해 버튼에서 조절하세요.",
 };

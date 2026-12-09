@@ -16,7 +16,7 @@ BYL.AMBIENT = [
     items: [
       ['ambient', 'Màu video toả ra xung quanh', 'switch', false, 'Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Không chạy trên Shorts'],
       ['ambientBlur', 'Độ mờ', 'range', 30, 0, 100, 1, '%'],
-      ['ambientSpread', 'Độ lan', 'range', 50, 0, 400, 5, '%'],
+      ['ambientSpread', 'Độ lan', 'range', 400, 0, 400, 5, '%'],
     ],
   },
   {

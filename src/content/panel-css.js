@@ -455,6 +455,11 @@ BYL.PANEL_CSS = `
   .tools { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
   .byl.notools .tools { display: none; }
   .dock .lytg:not(.ambdock) { margin-left: auto; }
+  /* Mới: a dot on Ánh sáng nền until its note has been seen. */
+  .ambdock.new::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent, #e8114f);
+    box-shadow: 0 0 0 2px var(--surface, #000); }
+  .ambpop p { margin: 0 0 12px; font-size: 13px; line-height: 1.45; }
+  .ambpop .ambacts { display: flex; justify-content: flex-end; gap: 8px; }
   .tools .grow { flex: 1; }
   /* A long chip ("Lọc giọng 100%", "Tông +2") shrinks with … so 🎙 Hát stays inside the panel. */
   .tools .chip2 { flex: 0 1 auto; min-width: 0; padding: 0 10px; gap: 5px; }

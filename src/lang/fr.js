@@ -663,4 +663,7 @@
   "Trượt ngang": "Glisser de côté",
   "Phóng to": "Zoom",
   "Nhòe": "Flou",
+  "Tắt": "Désactiver",
+  "Mới: Ánh sáng nền": "Nouveau : Lumière d’ambiance",
+  "Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Bấm nút này để tắt hay bật lại; chỉnh độ lan, độ sáng… bằng nút mặt trời trên thanh điều khiển video.": "Les couleurs de la vidéo illuminent toute la page, comme une lampe derrière l’écran. Ce bouton l’éteint ou la rallume ; réglez la diffusion, la luminosité… avec le bouton soleil dans la barre de contrôle de la vidéo.",
 };

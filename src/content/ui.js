@@ -947,9 +947,29 @@ BYL.ui = (() => {
     ambDock.setAttribute('role', 'switch');
     ambDock.addEventListener('click', (e) => {
       e.stopPropagation();
+      ambSeen(true);
       BYL.settings.set({ ambient: !BYL.settings.value.ambient }).then(() => (paintAmbient(), BYL.ambient.update(), BYL.ambient.ensureBtn()));
     });
     dock.append(saBtn, tools, overlayBtn, ambDock, setBtn, editBtn2, khint);
+    // Mới: Ánh sáng nền, turned on by the update, pointed out once.
+    const popAmb = el('div', 'pop ambpop');
+    popAmb.hidden = true;
+    popAmb.setAttribute('role', 'dialog');
+    popAmb.addEventListener('click', (e) => e.stopPropagation());
+    const ambOk = el('button', 'tonal', L('Đã hiểu'));
+    const ambOff = el('button', 'outline', L('Tắt'));
+    ambOk.addEventListener('click', () => ambSeen(true));
+    ambOff.addEventListener('click', () => {
+      ambSeen(true);
+      BYL.settings.set({ ambient: false }).then(() => (paintAmbient(), BYL.ambient.update(), BYL.ambient.ensureBtn()));
+    });
+    const ambActs = el('div', 'ambacts');
+    ambActs.append(ambOff, ambOk);
+    popAmb.append(
+      el('h4', '', L('Mới: Ánh sáng nền')),
+      el('p', '', L('Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Bấm nút này để tắt hay bật lại; chỉnh độ lan, độ sáng… bằng nút mặt trời trên thanh điều khiển video.')),
+      ambActs
+    );
 
     // ⋯ menu
     const mi = (icon, text, fn, key) => {
@@ -1015,6 +1035,8 @@ BYL.ui = (() => {
     }
     function closePop() {
       if (!shown) return;
+      // The Ánh sáng nền note counts as seen once it has been up a moment.
+      if (shown === popAmb) ambSeen(Date.now() - (popAmb._at || 0) > 2500, true);
       shown.hidden = true;
       shown._anchor?.setAttribute('aria-expanded', 'false');
       shown = null;
@@ -1076,10 +1098,10 @@ BYL.ui = (() => {
         }
       }).observe(node, { subtree: true, childList: true, characterData: true });
     };
-    wrap.append(header, menu, body, dock, picks, popSpeed, popVocal, popSync, popSet, popTrans, popKey);
+    wrap.append(header, menu, body, dock, picks, popSpeed, popVocal, popSync, popSet, popTrans, popKey, popAmb);
     root.append(wrap);
 
-    Object.assign(P, { ambDock, overlayBtnH, back, dock, saBtn, tools, speedChip, vocalChip, keyStep, syncIcon, pinList, transChip, gallery, popSet, placePop, openPop, closePop, repop, pickAnchor: null });
+    Object.assign(P, { ambDock, popAmb, overlayBtnH, back, dock, saBtn, tools, speedChip, vocalChip, keyStep, syncIcon, pinList, transChip, gallery, popSet, placePop, openPop, closePop, repop, pickAnchor: null });
     Object.assign(P, { wrap, songTitle, songArtist, status, picks, autoBtn, ambBtn, resetBtn, khint, select, overlayBtn, pipBtn, offLabel, warn, lines, open, kchips, klist,
       row2, row3, row4, favBtn, hlist, hAll, hFav, historyTab, nav, modeBtns, lyricTab, karaokeTab, menu, lookSel, posBtn, studioBtn, chanBtn, studio, note, syncBtn, editor, grip, pinCount, rowT, transSel, swapBtn, rowTr, trBtn, trLang, trSwap,
       tapBtn, tapbar, keyLabel, vocalBtn, vocalAmt, speedBtns, speedRange, speedLabel, starBtn });
@@ -1111,6 +1133,7 @@ BYL.ui = (() => {
     paintAuto();
     paintAmbient();
     paintDock();
+    ambientIntro();
     menuBtn.addEventListener('click', () => closePop());
     select.addEventListener('change', () => {
       const c = state.candidates.find((x) => x.id === select.value);
@@ -3171,6 +3194,34 @@ BYL.ui = (() => {
     const on = !!BYL.settings.value.karaokeAuto;
     P.autoBtn.replaceChildren(ico(on ? 'boxOn' : 'boxOff', 20), el('span', 'mt', L('Tự bật Karaoke khi mở video')));
     P.autoBtn.classList.toggle('on', on);
+  }
+
+  // Ánh sáng nền came on with the update: a dot on its button and a note by
+  // it, once the panel is in view, until the user has seen it.
+  let ambPending = false;
+  async function ambientIntro() {
+    try {
+      if ((await chrome.storage.local.get('ambientIntro')).ambientIntro !== 'pending' || !BYL.settings.value.ambient) return;
+    } catch {
+      return;
+    }
+    ambPending = true;
+    P.ambDock.classList.add('new');
+    const show = () => {
+      if (!ambPending || !P?.ambDock.isConnected) return;
+      if (!P.ambDock.offsetParent || P.wrap.classList.contains('collapsed') || !P.popAmb.hidden || P.wrap.querySelector('.pop:not([hidden])')) return setTimeout(show, 3000);
+      P.openPop(P.popAmb, P.ambDock, 'above');
+      P.popAmb._at = Date.now();
+    };
+    setTimeout(show, 2500);
+  }
+  function ambSeen(done, closing) {
+    if (!ambPending) return;
+    if (!done) return setTimeout(() => ambientIntro(), 4000);
+    ambPending = false;
+    if (!closing && !P.popAmb.hidden) P.closePop?.();
+    P.ambDock.classList.remove('new');
+    chrome.storage.local.set({ ambientIntro: 'seen' }).catch(() => {});
   }
 
   function paintAmbient() {

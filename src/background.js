@@ -79,6 +79,18 @@ chrome.runtime.onInstalled.addListener(async () => {
   await chrome.storage.local.set({ ...fixed, [FLAG]: true });
 });
 
+// Ánh sáng nền is new: on an update it comes on for everyone who has
+// never switched it either way (a stored value means they chose), and the
+// panel points it out once (ambientIntro: 'pending' until seen).
+chrome.runtime.onInstalled.addListener(async (details) => {
+  if (details.reason !== 'update') return;
+  const FLAG = 'ambientIntro';
+  if ((await chrome.storage.local.get(FLAG))[FLAG]) return;
+  const chose = 'ambient' in (await chrome.storage.sync.get('ambient'));
+  if (!chose) await chrome.storage.sync.set({ ambient: true });
+  await chrome.storage.local.set({ [FLAG]: chose ? 'seen' : 'pending' });
+});
+
 // Tesseract needs a page (workers, WebAssembly): an offscreen document in
 // Chrome, opened the first time and kept while frames keep coming. Firefox
 // has no offscreen documents but loads ocr.js into its background page.

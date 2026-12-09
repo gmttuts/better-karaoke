@@ -663,4 +663,7 @@
   "Trượt ngang": "Seitlich gleiten",
   "Phóng to": "Zoom",
   "Nhòe": "Unschärfe",
+  "Tắt": "Ausschalten",
+  "Mới: Ánh sáng nền": "Neu: Umgebungslicht",
+  "Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Bấm nút này để tắt hay bật lại; chỉnh độ lan, độ sáng… bằng nút mặt trời trên thanh điều khiển video.": "Die Farben des Videos leuchten über die ganze Seite, wie eine Lampe hinter dem Bildschirm. Mit diesem Knopf aus- oder wieder einschalten; Ausbreitung, Helligkeit… stellst du mit dem Sonnenknopf in der Steuerleiste des Videos ein.",
 };

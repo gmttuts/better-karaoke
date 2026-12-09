@@ -663,4 +663,7 @@
   "Trượt ngang": "Slide sideways",
   "Phóng to": "Zoom",
   "Nhòe": "Blur",
+  "Tắt": "Turn off",
+  "Mới: Ánh sáng nền": "New: Ambient light",
+  "Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Bấm nút này để tắt hay bật lại; chỉnh độ lan, độ sáng… bằng nút mặt trời trên thanh điều khiển video.": "The video’s colours light up the whole page, like a lamp behind the screen. Press this button to turn it off or on again; set the spread, brightness… with the sun button in the video’s control bar.",
 };

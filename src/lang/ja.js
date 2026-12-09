@@ -663,4 +663,7 @@
   "Trượt ngang": "横にスライド",
   "Phóng to": "ズーム",
   "Nhòe": "ぼかし",
+  "Tắt": "オフ",
+  "Mới: Ánh sáng nền": "新機能：アンビエントライト",
+  "Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Bấm nút này để tắt hay bật lại; chỉnh độ lan, độ sáng… bằng nút mặt trời trên thanh điều khiển video.": "動画の色がページ全体に広がります。画面の後ろの照明のように。このボタンでオン・オフ、広がりや明るさは動画のコントロールバーの太陽ボタンで調整できます。",
 };

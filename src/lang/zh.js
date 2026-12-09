@@ -663,4 +663,7 @@
   "Trượt ngang": "横向滑动",
   "Phóng to": "放大",
   "Nhòe": "模糊",
+  "Tắt": "关闭",
+  "Mới: Ánh sáng nền": "新功能：氛围光",
+  "Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Bấm nút này để tắt hay bật lại; chỉnh độ lan, độ sáng… bằng nút mặt trời trên thanh điều khiển video.": "视频的颜色会照亮整个页面，就像屏幕后面的灯。按此按钮可关闭或重新打开；在视频控制栏的太阳按钮里调整扩散、亮度等。",
 };

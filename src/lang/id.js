@@ -663,4 +663,7 @@
   "Trượt ngang": "Geser ke samping",
   "Phóng to": "Perbesar",
   "Nhòe": "Buram",
+  "Tắt": "Matikan",
+  "Mới: Ánh sáng nền": "Baru: Cahaya ambient",
+  "Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Bấm nút này để tắt hay bật lại; chỉnh độ lan, độ sáng… bằng nút mặt trời trên thanh điều khiển video.": "Warna video menyinari seluruh halaman, seperti lampu di belakang layar. Tekan tombol ini untuk mematikan atau menyalakannya lagi; atur sebaran, kecerahan… lewat tombol matahari di bilah kontrol video.",
 };
