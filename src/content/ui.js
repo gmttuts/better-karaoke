@@ -1423,6 +1423,10 @@ BYL.ui = (() => {
       shadow: !mark && (shape === 'none' || chance(0.4)),
       glow: chance(0.2),
       halo: chance(0.5),
+      wedge: any(['soft', 'soft', 'shine', 'hard']),
+      exit: any(['none', 'fade', 'fade', 'rise', 'wipe', 'dust']),
+      soon: chance(0.5),
+      hold: chance(0.5),
       edge: '',
       motion: chance(0.4) ? any(BYL.look.MOTION_KEYS.slice(1)) : 'none',
       particles: chance(0.3) ? any(BYL.particles.KEYS.slice(1)) : 'none',
@@ -1559,14 +1563,17 @@ BYL.ui = (() => {
     };
     const flag = (key, text) => toggle(!!look[key], text, (on) => editLook({ [key]: on }, true));
 
-    section(L('Chữ'), ['font', 'weight', 'scale', 'tracking', 'upper', 'wipe']);
+    section(L('Chữ'), ['font', 'weight', 'scale', 'tracking', 'upper', 'wipe', 'wedge']);
     row(L('Phông'), pick('font', FONTS));
     row(L('Độ đậm'), pick('weight', [['400', L('Thường')], ['600', L('Vừa')], ['700', L('Đậm')], ['800', L('Rất đậm')], ['900', L('Đen')]]));
     row(L('Cỡ chữ'), range('scale', 50, 220));
     row(L('Giãn chữ'), range('tracking', -5, 30, ''), flag('upper', L('In hoa')));
     row(L('Hiệu ứng'), seg('wipe', [['word', L('Chạy từng chữ')], ['line', L('Sáng cả dòng')]]));
+    // Mép chạy: where the colour has reached, a hard cut, a soft edge, or a
+    // soft edge with a white glint (KTV).
+    if (look.wipe !== 'line') row(L('Mép chạy'), seg('wedge', [['hard', L('Sắc')], ['soft', L('Mềm')], ['shine', L('Vệt sáng')]])).title = L('Mép màu chạy qua chữ: cắt sắc, mềm, hay mềm có vệt sáng như máy KTV');
 
-    section(L('Chuyển động'), ['motion', 'unit', 'particles', 'fxAmount', 'fxSize', 'fxDir', 'fxSpread', 'fxDist', 'fxRandom']);
+    section(L('Chuyển động'), ['motion', 'unit', 'particles', 'fxAmount', 'fxSize', 'fxDir', 'fxSpread', 'fxDist', 'fxRandom', 'exit', 'soon', 'hold']);
     {
       const s = el('select');
       const none = el('option', '', L('Không'));
@@ -1629,6 +1636,12 @@ BYL.ui = (() => {
         row(L('Chuyển theo'), seg('unit', [['char', L('Từng ký tự')], ['word', L('Từng từ')], ['line', L('Cả câu')]])).title = L(
           'Chuyển động và hạt bay theo từng chữ cái, từng chữ hay cả dòng cùng lúc'
         );
+      row(L('Khi hết dòng'), pick('exit', BYL.look.EXITS)).title = L('Dòng vừa hát xong rời đi thế nào');
+      // Nhấn nhá, after anime karaoke: the next word lights up just before
+      // it is sung; a long held note trembles (songs timed word by word).
+      row(L('Nhấn nhá'), flag('soon', L('Sáng trước')), flag('hold', L('Rung khi ngân'))).title = L(
+        'Sáng trước: chữ sắp hát sáng lên một chút trước. Rung khi ngân: chữ ngân dài rung nhẹ (bài có thời gian từng chữ)'
+      );
     }
 
     section(L('Màu'), ['text', 'textGrad', 'dim', 'sung', 'sung2', 'mark', 'stroke', 'sstroke', 'strokeW', 'edge', 'shadow', 'halo', 'glow']);
@@ -3478,7 +3491,12 @@ BYL.ui = (() => {
     if (R === O && !ensureOverlay()) return;
     const c = state.current;
     const ov = R.ov;
+    // Khi hết dòng: the line just sung leaves where it stood (only when the
+    // song moves on to the next line, not on a jump).
+    const old = ov.querySelector('.l.cur');
+    if (old && pos.i >= 0 && pos.i === R.nextI && R.host.dataset.exit !== 'none') leave(R, old);
     ov.replaceChildren();
+    R.soon = R.hold = null;
     R.words = [];
     R.lineBox = null;
     R.total = 0;
@@ -3518,6 +3536,27 @@ BYL.ui = (() => {
     }
   }
 
+  function leave(R, old) {
+    if (still.matches) return;
+    const kind = R.host.dataset.exit;
+    const hb = R.host.getBoundingClientRect();
+    const ob = old.getBoundingClientRect();
+    if (!ob.width) return;
+    const out = old.cloneNode(true);
+    out.className = 'l out ' + kind;
+    out.style.left = ob.left - hb.left + 'px';
+    out.style.top = ob.top - hb.top + 'px';
+    out.style.width = ob.width + 'px';
+    out.style.fontSize = getComputedStyle(old).fontSize;
+    R.host.shadowRoot.append(out);
+    // Tan thành bụi: each word blows away as dust.
+    if (kind === 'dust') {
+      for (const w of [...out.querySelectorAll('.wd')].slice(0, 10)) BYL.particles.spawn(R, w, 'dust', { amount: 140, dist: 120, size: 100, rand: 50, word: true });
+    }
+    setTimeout(() => out.remove(), 600);
+  }
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
   // With per-word times (enhanced LRC, auto captions) each word lights up
   // when it is sung instead of the wipe running evenly over the line.
   function wordLit(R, pos) {
@@ -3530,7 +3569,10 @@ BYL.ui = (() => {
     // The last word of a line with a timed end lasts until that end.
     const held = wd[k + 1] === undefined && state.current.lines[pos.i].e;
     const len = Math.min(Math.max((wd[k + 1] ?? pos.dur) - wd[k], 0.15), held ? Infinity : 1.5);
-    return w.start + Math.min(1, (pos.dt - wd[k]) / len) * (w.end - w.start);
+    const f = Math.min(1, (pos.dt - wd[k]) / len);
+    // Rung khi ngân: a word sung for longer than .7s, while it lasts.
+    R.holdK = len > 0.7 && f < 1 ? k : -1;
+    return w.start + f * (w.end - w.start);
   }
 
   function drawLines(R, pos) {
@@ -3541,7 +3583,12 @@ BYL.ui = (() => {
     // Wipe through the words in proportion to how far through the line we
     // are, or light the whole line at once.
     const whole = currentLook().wipe === 'line';
+    R.holdK = -1;
     const lit = pos.i < 0 ? 0 : whole ? Infinity : wordLit(R, pos) ?? pos.p * (R.total || 1);
+    // Sáng trước: the word the voice reaches in the next ~.15s.
+    const soonAt = R.host.hasAttribute('data-soon') && pos.dur && Number.isFinite(lit) ? lit + ((R.total || 1) / pos.dur) * 0.15 : -1;
+    let soon = null;
+    let hold = null;
     let last = null;
     const fx = R.host.dataset.fx;
     const fresh = [];
@@ -3557,10 +3604,24 @@ BYL.ui = (() => {
           w.p = p;
           // Fully sung: open the clip past the right edge so the outline isn't cut.
           w.span.style.setProperty('--p', p === 100 ? '130%' : p + '%');
+          w.span.style.setProperty('--pf', p / 100);
           w.span.classList.toggle('s', p > 0);
+          w.span.classList.toggle('d', p === 100);
         }
         if (p > 0) last = w.span;
       }
+      if (!soon && soonAt >= 0 && word.p !== 100 && (word.chars ? word.chars[0].p : word.p) <= 0 && word.start < soonAt && word.start >= lit) soon = word.span;
+    }
+    if (R.holdK >= 0) hold = R.words[R.holdK]?.span || null;
+    if (R.soon !== soon) {
+      R.soon?.classList.remove('soon');
+      soon?.classList.add('soon');
+      R.soon = soon;
+    }
+    if (R.hold !== hold) {
+      R.hold?.classList.remove('hold');
+      hold?.classList.add('hold');
+      R.hold = hold;
     }
     if (fresh.length) {
       // Many at once (the whole line lit, a jump): a few spread over them.
