@@ -656,4 +656,8 @@
   "Màu theo ca sĩ": "가수별 색",
   "Dòng có ghi tên ca sĩ, ví dụ (Jennie), [女], M:, Nữ:, đổi sang màu riêng của người đó": "(Jennie), [女], M:, F: 처럼 가수 이름이 있는 줄은 그 가수의 색으로",
   "Nhấn từ đầu dòng": "첫 단어 강조",
+  "Thông minh": "스마트",
+  "Tự tăng tương phản": "자동 대비",
+  "Hiệu ứng chỉ ở điệp khúc": "후렴에서만 효과",
+  "Tự tăng tương phản: viền tối đậm hơn khi nền video sau chữ sáng. Hiệu ứng chỉ ở điệp khúc: lời phiên khúc đứng yên, chuyển động và hạt bay chỉ ở điệp khúc (dòng lặp lại)": "자동 대비: 글자 뒤 영상이 밝으면 어두운 후광을 더 진하게. 후렴에서만 효과: 절은 가만히, 움직임과 입자는 후렴(반복되는 줄)에서만",
 };

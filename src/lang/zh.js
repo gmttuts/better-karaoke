@@ -656,4 +656,8 @@
   "Màu theo ca sĩ": "按歌手着色",
   "Dòng có ghi tên ca sĩ, ví dụ (Jennie), [女], M:, Nữ:, đổi sang màu riêng của người đó": "标有歌手名的行，例如 (Jennie)、[女]、M:、F:，会换成该歌手专属的颜色",
   "Nhấn từ đầu dòng": "强调首个词",
+  "Thông minh": "智能",
+  "Tự tăng tương phản": "自动对比度",
+  "Hiệu ứng chỉ ở điệp khúc": "仅副歌有特效",
+  "Tự tăng tương phản: viền tối đậm hơn khi nền video sau chữ sáng. Hiệu ứng chỉ ở điệp khúc: lời phiên khúc đứng yên, chuyển động và hạt bay chỉ ở điệp khúc (dòng lặp lại)": "自动对比度：歌词背后的画面较亮时加深暗色光晕。仅副歌有特效：主歌保持静止，动效和粒子只在副歌（重复的行）出现",
 };

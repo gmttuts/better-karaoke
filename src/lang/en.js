@@ -656,4 +656,8 @@
   "Màu theo ca sĩ": "Colour by singer",
   "Dòng có ghi tên ca sĩ, ví dụ (Jennie), [女], M:, Nữ:, đổi sang màu riêng của người đó": "Lines naming a singer, e.g. (Jennie), [女], M:, F:, switch to that singer’s own colour",
   "Nhấn từ đầu dòng": "Stress the first word",
+  "Thông minh": "Smart",
+  "Tự tăng tương phản": "Auto contrast",
+  "Hiệu ứng chỉ ở điệp khúc": "Effects on the chorus only",
+  "Tự tăng tương phản: viền tối đậm hơn khi nền video sau chữ sáng. Hiệu ứng chỉ ở điệp khúc: lời phiên khúc đứng yên, chuyển động và hạt bay chỉ ở điệp khúc (dòng lặp lại)": "Auto contrast: a stronger dark halo when the video behind the words is bright. Effects on the chorus only: verses stay still, motion and particles only on the chorus (repeated lines)",
 };

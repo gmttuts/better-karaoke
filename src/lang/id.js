@@ -656,4 +656,8 @@
   "Màu theo ca sĩ": "Warna per penyanyi",
   "Dòng có ghi tên ca sĩ, ví dụ (Jennie), [女], M:, Nữ:, đổi sang màu riêng của người đó": "Baris yang menyebut penyanyi, mis. (Jennie), [女], M:, F:, berganti ke warna penyanyi itu",
   "Nhấn từ đầu dòng": "Tekankan kata pertama",
+  "Thông minh": "Pintar",
+  "Tự tăng tương phản": "Kontras otomatis",
+  "Hiệu ứng chỉ ở điệp khúc": "Efek hanya di reff",
+  "Tự tăng tương phản: viền tối đậm hơn khi nền video sau chữ sáng. Hiệu ứng chỉ ở điệp khúc: lời phiên khúc đứng yên, chuyển động và hạt bay chỉ ở điệp khúc (dòng lặp lại)": "Kontras otomatis: halo gelap lebih tebal saat video di belakang kata terang. Efek hanya di reff: bait tetap diam, gerakan dan partikel hanya di reff (baris yang berulang)",
 };

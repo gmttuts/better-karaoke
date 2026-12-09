@@ -1710,10 +1710,13 @@ BYL.ui = (() => {
       row(L('Lề trong'), pads);
     }
 
-    section(L('Bố cục'), ['layout', 'trStyle', 'trPos', 'singers', 'nextScale', 'margin']);
+    section(L('Bố cục'), ['layout', 'trStyle', 'trPos', 'autoContrast', 'chorus', 'singers', 'nextScale', 'margin']);
     row(L('Số dòng'), pick('layout', [['stagger', L('So le 2 dòng')], ['center2', L('Dòng hát + dòng kế')], ['three', L('3 dòng')], ['scroll', L('Cuộn 3 dòng')], ['single', L('Một dòng')], ['vertical', L('Chữ dọc (Nhật, Trung)')]]));
     row(L('Dòng dịch'), seg('trStyle', [['same', L('Như lời')], ['soft', L('Nhẹ')], ['italic', L('Nghiêng')]]), seg('trPos', [['below', L('Dưới')], ['above', L('Trên')]])).title = L(
       'Dòng dịch hoặc phiên âm: kiểu chữ riêng cho đỡ rối mắt, nằm dưới hay trên lời hát'
+    );
+    row(L('Thông minh'), flag('autoContrast', L('Tự tăng tương phản')), flag('chorus', L('Hiệu ứng chỉ ở điệp khúc'))).title = L(
+      'Tự tăng tương phản: viền tối đậm hơn khi nền video sau chữ sáng. Hiệu ứng chỉ ở điệp khúc: lời phiên khúc đứng yên, chuyển động và hạt bay chỉ ở điệp khúc (dòng lặp lại)'
     );
     row(L('Ca sĩ'), flag('singers', L('Màu theo ca sĩ'))).title = L('Dòng có ghi tên ca sĩ, ví dụ (Jennie), [女], M:, Nữ:, đổi sang màu riêng của người đó');
     row(L('Dòng phụ'), range('nextScale', 40, 100));
@@ -2784,6 +2787,8 @@ BYL.ui = (() => {
           frame();
         }
         if (v) normalSpeed(v);
+        watchLag(t, v);
+        if (ticks % 90 === 0) watchBright(v);
         if (++ticks % 30 === 0) {
           placeFloat(); // Shorts: follow the video if the layout shifts
           shortsLift();
@@ -2800,6 +2805,70 @@ BYL.ui = (() => {
   }
 
   const renderers = () => [state.overlayOn ? O : null, F].filter(Boolean);
+
+  // Máy chậm: frames that come late while the video plays (particles,
+  // glows) make the lyrics lighter until it runs smoothly again.
+  let lagAt = 0;
+  let lagAvg = 16;
+  let lagSlow = 0;
+  let lagGood = 0;
+  function watchLag(t, v) {
+    const dt = t - lagAt;
+    lagAt = t;
+    if (!O || !v || v.paused || document.hidden || dt > 250) return;
+    lagAvg += (dt - lagAvg) * 0.05;
+    const lite = O.host.hasAttribute('data-lite');
+    if (!lite && lagAvg > 30) {
+      if (!lagSlow) lagSlow = t;
+      if (t - lagSlow > 2000) {
+        O.host.toggleAttribute('data-lite', true);
+        lagGood = 0;
+      }
+    } else lagSlow = 0;
+    if (lite && lagAvg < 20) {
+      if (!lagGood) lagGood = t;
+      if (t - lagGood > 8000) O.host.toggleAttribute('data-lite', false);
+    } else if (lite) lagGood = 0;
+  }
+
+  // Tự tương phản: every second and a half, a tiny copy of the strip of
+  // video behind the lyrics says whether it is bright.
+  let brightCanvas = null;
+  function watchBright(v) {
+    if (!O?.host.isConnected || !O.host.hasAttribute('data-autoc') || !v || v.readyState < 1 || brightCanvas === false) return;
+    try {
+      // Where the picture is: fitted inside the player (the <video> box
+      // itself can sit elsewhere while YouTube moves it about).
+      const pb = (BYL.playerEl() || v).getBoundingClientRect();
+      const hb = O.host.getBoundingClientRect();
+      if (!pb.width || !pb.height || !hb.height || !v.videoWidth) return;
+      const fit = Math.min(pb.width / v.videoWidth, pb.height / v.videoHeight);
+      const vw = v.videoWidth * fit;
+      const vh = v.videoHeight * fit;
+      const vb = { left: pb.left + (pb.width - vw) / 2, top: pb.top + (pb.height - vh) / 2, width: vw, height: vh };
+      brightCanvas ||= document.createElement('canvas');
+      const W = 32;
+      const H = 18;
+      brightCanvas.width = W;
+      brightCanvas.height = H;
+      const g = brightCanvas.getContext('2d', { willReadFrequently: true });
+      g.drawImage(v, 0, 0, W, H);
+      const y0 = Math.max(0, Math.floor(((hb.top - vb.top) / vb.height) * H));
+      const y1 = Math.min(H, Math.ceil(((hb.bottom - vb.top) / vb.height) * H));
+      if (y1 <= y0) return;
+      const x0 = Math.max(0, Math.floor(((hb.left - vb.left) / vb.width) * W));
+      const x1 = Math.min(W, Math.ceil(((hb.right - vb.left) / vb.width) * W));
+      const d = g.getImageData(x0, y0, Math.max(1, x1 - x0), y1 - y0).data;
+      let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+      const lum = sum / (d.length / 4) / 255;
+      const bright = O.host.hasAttribute('data-bright');
+      if (!bright && lum > 0.6) O.host.toggleAttribute('data-bright', true);
+      else if (bright && lum < 0.5) O.host.toggleAttribute('data-bright', false);
+    } catch {
+      brightCanvas = false; // a protected video: no peeking
+    }
+  }
 
   function frame() {
     // An ad: hide the lyrics on the video and leave the panel where the song
@@ -3536,6 +3605,9 @@ BYL.ui = (() => {
     ov.classList.toggle('flip', k % 2 === 1);
     if (prev) ov.append(wordLine(R, prev.text, 'prev', false));
     const curEl = wordLine(R, curLine.section || !curLine.text ? '♪' : curLine.text, early === pos.i ? 'cur' : 'cur in', true);
+    const ch = chorusOf(c);
+    curEl.classList.toggle('ch', ch.has(pos.i));
+    R.calm = R.host.hasAttribute('data-chorus') && !ch.has(pos.i);
     // Màu ca sĩ: a duet or a group line takes its singer's colour.
     const who = currentLook().singers !== false ? singerColor(c, pos.i) : '';
     if (who) {
@@ -3552,6 +3624,7 @@ BYL.ui = (() => {
     }
     if (next) {
       R.nextEl = wordLine(R, next.text, 'next', false);
+      R.nextEl.classList.toggle('ch', ch.has(idx[k + 1]));
       R.nextI = idx[k + 1];
       R.nextAt = c.synced ? effT(next.t) : Infinity;
       ov.append(R.nextEl);
@@ -3566,6 +3639,34 @@ BYL.ui = (() => {
         ov.classList.add('slide');
       }
     }
+  }
+
+  // Điệp khúc: lines under a [Chorus] / [Điệp khúc] / 副歌 / サビ / 후렴
+  // heading, or, without headings, the lines sung more than once.
+  const CHORUS = /chorus|refrain|hook|điệp khúc|dk|副歌|サビ|후렴|코러스/i;
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  function chorusOf(c) {
+    if (c.chorusOf?.n === c.lines.length) return c.chorusOf.set;
+    const set = new Set();
+    let headed = false;
+    let inCh = false;
+    c.lines.forEach((l, i) => {
+      if (l.section) {
+        headed = true;
+        inCh = CHORUS.test(l.text || l.section);
+      } else if (inCh) set.add(i);
+    });
+    if (!headed || !set.size) {
+      set.clear();
+      const seen = new Map();
+      c.lines.forEach((l, i) => {
+        const k = norm(l.text);
+        if (k.length >= 4) seen.set(k, [...(seen.get(k) || []), i]);
+      });
+      for (const list of seen.values()) if (list.length >= 2) list.forEach((i) => set.add(i));
+    }
+    c.chorusOf = { n: c.lines.length, set };
+    return set;
   }
 
   // Màu ca sĩ: a line starting "(Jennie)", "[女]", "M:", "Nữ:" … sets the
@@ -3692,14 +3793,14 @@ BYL.ui = (() => {
       hold?.classList.add('hold');
       R.hold = hold;
     }
-    if (fresh.length) {
+    if (fresh.length && !R.calm) {
       // Many at once (the whole line lit, a jump): a few spread over them.
       const step = Math.ceil(fresh.length / 6);
       const ds = R.host.dataset;
       for (let i = 0; i < fresh.length; i += step) {
         const [span, end, word, lineEnd] = fresh[i];
         BYL.particles.spawn(R, span, fx, {
-          amount: Number(ds.fxn), dist: Number(ds.fxdist), dir: ds.fxdir, size: Number(ds.fxsize), spread: Number(ds.fxspread), rand: Number(ds.fxrand),
+          amount: Number(ds.fxn) * (R.host.hasAttribute('data-lite') ? 0.4 : 1), dist: Number(ds.fxdist), dir: ds.fxdir, size: Number(ds.fxsize), spread: Number(ds.fxspread), rand: Number(ds.fxrand),
           end: end || step > 1, word, lineEnd,
         });
       }

@@ -136,12 +136,31 @@ try {
     const fxSel = () => [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=petal]'));
     fxSel().value = 'petal';
     fxSel().dispatchEvent(new Event('change'));
+    window.scrollTo(0, 0); // the lyrics over the video, not floating
     vid.play();
+    await new Promise((r) => setTimeout(r, 300));
+    const exSel = [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=rise]'));
+    exSel.value = 'fade';
+    exSel.dispatchEvent(new Event('change'));
+    if (vid.paused) vid.play();
     let petals = 0;
-    for (let i = 0; i < 20 && !petals; i++) {
+    let leaving = 0;
+    const host = document.getElementById('byl-overlay-host');
+    // Khi hết dòng: the line just sung leaves (moving styles: Mờ dần).
+    const seen = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => n.classList?.contains('out') && leaving++)));
+    seen.observe(ovr, { childList: true });
+    for (let i = 0; i < 40 && (!petals || !leaving); i++) {
       await new Promise((r) => setTimeout(r, 250));
-      petals = ovr?.querySelectorAll('.fx .pt').length || 0;
+      petals ||= ovr?.querySelectorAll('.fx .pt').length || 0;
+      // Headless playback stalls after a seek: step through the song.
+      if (vid.paused || vid.readyState < 3) vid.currentTime += 0.4;
     }
+    seen.disconnect();
+    // Tự tương phản: this video's picture is bright behind the lyrics.
+    for (let i = 0; i < 16 && !host?.hasAttribute('data-bright'); i++) await new Promise((r) => setTimeout(r, 250));
+    const bright = host?.hasAttribute('data-bright');
+    exSel.value = 'none';
+    exSel.dispatchEvent(new Event('change'));
     fxSel().value = 'none';
     fxSel().dispatchEvent(new Event('change'));
     const m2 = [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=pop]'));
@@ -153,11 +172,13 @@ try {
     kara.click();
     const toggled = kara.classList.contains('on') !== before && !!document.getElementById('byl-overlay-host')?.isConnected === !before;
     kara.click();
-    return { studio, acts: sr.querySelectorAll('.studio h4 .acts').length, overlay, toggled, letters, motion, petals, byWord, byLine, keptOpen, title: sr.querySelector('.song b').textContent };`);
+    return { studio, acts: sr.querySelectorAll('.studio h4 .acts').length, overlay, toggled, letters, motion, petals, byWord, byLine, keptOpen, leaving, bright, title: sr.querySelector('.song b').textContent };`);
   check('Bảng 🎨 có đủ 5 nhóm, mỗi nhóm có 🎲 ↺', r?.studio?.join() === 'Chữ,Chuyển động,Màu,Nền,Bố cục' && r?.acts === 5, r?.studio?.join() + ' acts ' + r?.acts);
   check('Tua video không đóng bảng Kiểu chữ', r?.keptOpen === true, String(r?.keptOpen));
   check('Chuyển theo từng chữ / cả dòng', r?.byWord > 1 && r?.byLine === 1, JSON.stringify({ byWord: r?.byWord, byLine: r?.byLine }));
   check('Hạt bay ra từ chữ đang hát', r?.petals > 0, 'petals ' + r?.petals);
+  check('Dòng hát xong rời đi (Mờ dần)', r?.leaving > 0, 'out ' + r?.leaving);
+  check('Tự tăng tương phản trên nền sáng', r?.bright === true, String(r?.bright));
   check('Chuyển động tách lời trên video thành chữ cái', r?.motion === 'pop' && r?.letters > 0, JSON.stringify({ motion: r?.motion, letters: r?.letters }));
   check('Mở 🎨 hiện lời trên video', r?.overlay);
   check('Nút 🎤 Karaoke bật/tắt được', r?.toggled);

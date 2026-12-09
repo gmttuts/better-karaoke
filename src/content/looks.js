@@ -42,6 +42,8 @@ BYL.look = (() => {
     trStyle: 'same', // dòng dịch: like the lyrics, soft (thin, muted) or italic
     trPos: 'below', // dòng dịch above or below the line
     singers: true, // màu ca sĩ: lines marked (Jennie), [女], M: … take that singer's colour
+    chorus: false, // chỉ ở điệp khúc: motions and particles only on the chorus
+    autoContrast: true, // tự tương phản: a stronger halo when the video behind is bright
     motion: 'none', // chuyển động: how the letters move (MOTIONS)
     unit: 'char', // chuyển theo: letters, words or the whole line move
     particles: 'none', // hạt bay: what flies off the sung words (fx.js)
@@ -408,6 +410,18 @@ BYL.look = (() => {
     @keyframes byl-float { from { opacity: var(--o0, 0); transform: translateY(.5em); } }
     :host([data-motion=float]) .l.in .c { animation: byl-haze .4s ease-out both; }
     @keyframes byl-haze { from { filter: blur(.15em); } }
+    /* Chỉ ở điệp khúc: verses stay still, the chorus (.ch) moves. */
+    :host([data-chorus]) .l:not(.ch):not(.next):not(.out), :host([data-chorus]) .l:not(.ch):not(.next):not(.out) .c, :host([data-chorus]) .l:not(.ch) .wd { animation: none !important; }
+    :host([data-chorus]) .l.next:not(.ch) { opacity: .8; }
+    :host([data-chorus]) .l.next:not(.ch) .c { animation: none !important; }
+    /* Tự tương phản: the video behind the words is bright (sampled now and
+       then): a wider dark halo and stronger side lines. */
+    :host([data-bright]) .l { filter: var(--shadow, none) drop-shadow(0 0 .22em rgba(0,0,0,.7)); }
+    :host([data-bright]) .next, :host([data-bright]) .prev { opacity: .95; }
+    /* Máy chậm: particles and glows get lighter while frames drop. */
+    :host([data-lite]) .pt svg, :host([data-lite]) .pt.shine svg { filter: none; }
+    :host([data-lite]) .pt.glow, :host([data-lite]) .pt.dot { box-shadow: none; }
+    :host([data-lite]) .hold .f { filter: none; }
     /* Mực loang: each letter spreads in like ink on paper. */
     :host([data-motion=ink]) .l.in .c { animation-name: byl-ink; animation-duration: .6s; animation-timing-function: cubic-bezier(.2,.7,.2,1); animation-fill-mode: both; }
     @keyframes byl-ink { from { opacity: var(--o0, 0); filter: blur(.15em); transform: scale(1.18); } }
@@ -471,6 +485,9 @@ BYL.look = (() => {
     host.toggleAttribute('data-soon', !!look.soon);
     host.toggleAttribute('data-hold', !!look.hold);
     host.toggleAttribute('data-beat', !!look.beat);
+    host.toggleAttribute('data-chorus', !!look.chorus);
+    host.toggleAttribute('data-autoc', look.autoContrast !== false);
+    if (look.autoContrast === false) host.removeAttribute('data-bright');
     host.dataset.trstyle = ['soft', 'italic'].includes(look.trStyle) ? look.trStyle : 'same';
     host.dataset.trpos = look.trPos === 'above' ? 'above' : 'below';
     host.dataset.unit = ['char', 'word', 'line'].includes(look.unit) ? look.unit : 'char';

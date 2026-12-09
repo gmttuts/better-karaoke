@@ -656,4 +656,8 @@
   "Màu theo ca sĩ": "歌手ごとの色",
   "Dòng có ghi tên ca sĩ, ví dụ (Jennie), [女], M:, Nữ:, đổi sang màu riêng của người đó": "(Jennie)、[女]、M:、F: など歌手名がある行は、その歌手の色に",
   "Nhấn từ đầu dòng": "最初の語を強調",
+  "Thông minh": "スマート",
+  "Tự tăng tương phản": "自動コントラスト",
+  "Hiệu ứng chỉ ở điệp khúc": "エフェクトはサビだけ",
+  "Tự tăng tương phản: viền tối đậm hơn khi nền video sau chữ sáng. Hiệu ứng chỉ ở điệp khúc: lời phiên khúc đứng yên, chuyển động và hạt bay chỉ ở điệp khúc (dòng lặp lại)": "自動コントラスト：文字の後ろの映像が明るいと暗いハローを強める。エフェクトはサビだけ：Aメロ・Bメロは静止し、動きと粒はサビ（繰り返す行）だけ",
 };

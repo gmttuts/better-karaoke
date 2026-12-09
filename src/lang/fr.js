@@ -656,4 +656,8 @@
   "Màu theo ca sĩ": "Couleur par chanteur",
   "Dòng có ghi tên ca sĩ, ví dụ (Jennie), [女], M:, Nữ:, đổi sang màu riêng của người đó": "Les lignes qui nomment un chanteur, p. ex. (Jennie), [女], M:, F:, prennent sa couleur",
   "Nhấn từ đầu dòng": "Mettre en avant le premier mot",
+  "Thông minh": "Intelligent",
+  "Tự tăng tương phản": "Contraste automatique",
+  "Hiệu ứng chỉ ở điệp khúc": "Effets seulement au refrain",
+  "Tự tăng tương phản: viền tối đậm hơn khi nền video sau chữ sáng. Hiệu ứng chỉ ở điệp khúc: lời phiên khúc đứng yên, chuyển động và hạt bay chỉ ở điệp khúc (dòng lặp lại)": "Contraste automatique : un halo sombre plus fort quand la vidéo derrière les mots est claire. Effets seulement au refrain : les couplets restent immobiles, mouvement et particules seulement au refrain (lignes répétées)",
 };
