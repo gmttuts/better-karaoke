@@ -532,7 +532,15 @@ BYL.PANEL_CSS = `
   .tile.on .prev { border-color: var(--primary); }
   .tile.on { color: var(--primary); font-weight: 600; }
   .tile .tn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gallery .ghead { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--fg2); text-transform: uppercase; letter-spacing: .04em; margin: 2px 0 -4px; }
+  /* Tĩnh / Động / Hạt bay: tabs that stay on top while the tiles scroll. */
+  .gallery .gtabs { grid-column: 1 / -1; position: sticky; top: -12px; z-index: 2; display: flex; gap: 4px; margin: -12px -12px 0; padding: 10px 12px 8px;
+    background: var(--surface-bright); }
+  .gallery .gtabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 8px; border-radius: 10px;
+    background: var(--chip); color: var(--fg2); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .gallery .gtabs button:hover { color: var(--fg); }
+  .gallery .gtabs button.on { background: var(--primary); color: var(--on-primary, #fff); }
+  .gallery .gtabs .n { font-size: 11px; opacity: .7; }
+  .tile .prev { position: relative; }
   /* Động: the sample shows its motion on hover. */
   .tile:hover .sample[data-mo] { display: inline-block; animation: byl-mo-up .9s cubic-bezier(.2,.8,.2,1) infinite; }
   .tile:hover .sample[data-mo=pop], .tile:hover .sample[data-mo=bloom], .tile:hover .sample[data-mo=sparkle] { animation-name: byl-mo-pop; }

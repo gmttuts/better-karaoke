@@ -58,6 +58,7 @@
         "src/content/sources.js",
         "src/content/align.js",
         "src/content/panel-css.js",
+        "src/content/fx.js",
         "src/content/looks.js",
         "src/content/romanize.js",
         "src/content/ocr.js",

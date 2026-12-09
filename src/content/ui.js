@@ -120,8 +120,16 @@ BYL.ui = (() => {
 
   const PANEL_CSS = BYL.PANEL_CSS;
   const { BASE_LOOK, MOTIONS, PAD_KEYS, padOf, FONTS, loadFont, compose, OVERLAY_CSS, paintLook } = BYL.look;
-  // A built-in style that moves (Động) or not (Tĩnh).
-  const moving = (key) => (BYL.LOOKS[key]?.look.motion || 'none') !== 'none';
+  // Which tab of the style gallery a style sits in: Tĩnh, Động (letters
+  // move), Hạt (particles fly off), or ★ the user's own presets.
+  const lookKind = (key) => {
+    if (key?.startsWith('u:')) return 'mine';
+    const l = BYL.LOOKS[key]?.look || {};
+    if ((l.particles || 'none') !== 'none') return 'fx';
+    return (l.motion || 'none') !== 'none' ? 'anim' : 'static';
+  };
+  const LOOK_KINDS = [['static', 'Tĩnh'], ['anim', 'Động'], ['fx', 'Hạt bay'], ['mine', '★ Của bạn']];
+  let galleryTab = null; // null: the tab of the style in use
 
   // The look in use comes from a slot: the channel's own one when the user
   // pinned a style to this channel (📌), else the global one.
@@ -323,7 +331,7 @@ BYL.ui = (() => {
       });
     }
     const style = el('style');
-    style.textContent = PANEL_CSS;
+    style.textContent = PANEL_CSS + BYL.particles.CSS;
     root.append(style);
 
     const wrap = el('div', 'byl');
@@ -1220,10 +1228,10 @@ BYL.ui = (() => {
       parent.append(o);
     };
     if (slot().look) add(sel, '', L('✎ Đang tuỳ chỉnh'));
-    for (const [label, anim] of [[L('Tĩnh'), false], [L('Động'), true]]) {
+    for (const [kind, label] of LOOK_KINDS.slice(0, 3)) {
       const g = el('optgroup');
-      g.label = label;
-      for (const [k, p] of Object.entries(BYL.LOOKS)) if (moving(k) === anim) add(g, k, p.name);
+      g.label = L(label);
+      for (const [k, p] of Object.entries(BYL.LOOKS)) if (lookKind(k) === kind) add(g, k, p.name);
       sel.append(g);
     }
     const mine = v.overlayPresets || [];
@@ -1251,23 +1259,37 @@ BYL.ui = (() => {
     if (!g) return;
     g.replaceChildren();
     const cur = slot().look ? '' : slot().style;
-    const keys = Object.keys(BYL.LOOKS);
-    const tiles = [
-      ['', L('Tĩnh')],
-      ...keys.filter((k) => !moving(k)).map((k) => [k, BYL.LOOKS[k].name]),
-      ['', L('Động')],
-      ...keys.filter(moving).map((k) => [k, BYL.LOOKS[k].name]),
-      ...(BYL.settings.value.overlayPresets || []).map((p) => ['u:' + p.name, '★ ' + p.name]),
-    ];
+    const mine = BYL.settings.value.overlayPresets || [];
+    const kinds = LOOK_KINDS.filter(([k]) => k !== 'mine' || mine.length);
+    let tab = galleryTab || (cur && lookKind(cur)) || 'static';
+    if (!kinds.some(([k]) => k === tab)) tab = 'static';
+    // Tabs on top, always in view: one tap from Tĩnh to Động to Hạt bay.
+    const bar = el('div', 'gtabs');
+    bar.setAttribute('role', 'tablist');
+    for (const [k, label] of kinds) {
+      const b = el('button', k === tab ? 'on' : '', L(label));
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(k === tab));
+      const n = k === 'mine' ? mine.length : Object.keys(BYL.LOOKS).filter((x) => lookKind(x) === k).length;
+      b.append(el('span', 'n', String(n)));
+      b.addEventListener('click', () => {
+        galleryTab = k;
+        renderGallery();
+      });
+      bar.append(b);
+    }
+    g.append(bar);
+    const tiles =
+      tab === 'mine'
+        ? mine.map((p) => ['u:' + p.name, '★ ' + p.name])
+        : Object.keys(BYL.LOOKS)
+            .filter((k) => lookKind(k) === tab)
+            .map((k) => [k, BYL.LOOKS[k].name]);
     const hex = (h, a) => {
       const n = parseInt(String(h || '#000').slice(1), 16);
       return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
     };
     for (const [key, name] of tiles) {
-      if (!key) {
-        g.append(el('div', 'ghead', name));
-        continue;
-      }
       const look = compose(key, null);
       const t = el('button', 'tile' + (key === cur ? ' on' : ''));
       t.setAttribute('aria-pressed', String(key === cur));
@@ -1296,6 +1318,8 @@ BYL.ui = (() => {
       line.append(sung, rest);
       // Động: the sample moves its way on hover.
       if (look.motion && look.motion !== 'none') line.dataset.mo = look.motion;
+      // Hạt bay: a few of its particles drift over the sample.
+      if (look.particles && look.particles !== 'none') prev.append(...BYL.particles.sample(look));
       prev.append(line);
       t.append(prev, el('span', 'tn', name));
       t.title = name;
@@ -1313,7 +1337,7 @@ BYL.ui = (() => {
       pv.append(ico('palette', 24));
       t.append(pv, el('span', 'tn', L('✎ Đang tuỳ chỉnh')));
       t.addEventListener('click', () => P.studioBtn.click());
-      g.prepend(t);
+      bar.after(t);
     }
   }
 
@@ -1376,6 +1400,8 @@ BYL.ui = (() => {
       glow: chance(0.2),
       edge: '',
       motion: chance(0.4) ? any(BYL.look.MOTION_KEYS.slice(1)) : 'none',
+      particles: chance(0.3) ? any(BYL.particles.KEYS.slice(1)) : 'none',
+      fxAmount: 100,
       shape,
       bg: chance(0.8) ? '#000000' : hsl(hue, 0.5, 0.12),
       bgAlpha: int(45, 80),
@@ -1509,7 +1535,7 @@ BYL.ui = (() => {
     row(L('Giãn chữ'), range('tracking', -5, 30, ''), flag('upper', L('In hoa')));
     row(L('Hiệu ứng'), seg('wipe', [['word', L('Chạy từng chữ')], ['line', L('Sáng cả dòng')]]));
 
-    section(L('Chuyển động'), ['motion']);
+    section(L('Chuyển động'), ['motion', 'particles', 'fxAmount']);
     {
       const s = el('select');
       const none = el('option', '', L('Không'));
@@ -1528,6 +1554,11 @@ BYL.ui = (() => {
       s.value = look.motion || 'none';
       s.addEventListener('change', () => editLook({ motion: s.value }, true));
       row(L('Kiểu'), s).title = L('Chữ cái chuyển động theo giọng hát, hoặc lần lượt hiện ra khi sang dòng mới');
+      // Hạt bay: goes with any motion (Nhún + Trái tim…).
+      const fxSel = pick('particles', [['none', 'Không'], ...BYL.particles.NAMES]);
+      fxSel.addEventListener('change', () => buildStudio());
+      row(L('Hạt bay'), fxSel).title = L('Hạt bay ra từ chữ khi được hát tới');
+      if ((look.particles || 'none') !== 'none') row(L('Lượng hạt'), range('fxAmount', 25, 250));
     }
 
     section(L('Màu'), ['text', 'textGrad', 'dim', 'sung', 'sung2', 'mark', 'stroke', 'sstroke', 'strokeW', 'edge', 'shadow', 'glow']);
@@ -2882,11 +2913,14 @@ BYL.ui = (() => {
     if (pip) host.toggleAttribute('data-pip', true);
     const root = host.attachShadow({ mode: 'open' });
     const style = doc.createElement('style');
-    style.textContent = OVERLAY_CSS;
+    style.textContent = OVERLAY_CSS + BYL.particles.CSS;
     const ov = doc.createElement('div');
     ov.className = 'ov';
-    root.append(style, ov);
-    const R = { host, ov, words: [], total: 0, pip };
+    // Hạt bay: their own layer, so they outlast the line they came from.
+    const fx = doc.createElement('div');
+    fx.className = 'fx';
+    root.append(style, ov, fx);
+    const R = { host, ov, fx, words: [], total: 0, pip };
     loadFont(doc.defaultView);
     paintLook(host, currentLook());
     return R;
@@ -3397,9 +3431,15 @@ BYL.ui = (() => {
     const whole = currentLook().wipe === 'line';
     const lit = pos.i < 0 ? 0 : whole ? Infinity : wordLit(R, pos) ?? pos.p * (R.total || 1);
     let last = null;
+    const fx = R.host.dataset.fx;
+    const fresh = [];
     for (const word of R.words) {
-      for (const w of word.chars || [word]) {
+      const units = word.chars || [word];
+      for (const w of units) {
         const p = Math.round(Math.max(0, Math.min(1, (lit - w.start) / (w.end - w.start))) * 50) * 2;
+        // Hạt bay: the voice just reached this letter (one already sung when
+        // the line was built gets none).
+        if (fx && fx !== 'none' && p > 0 && w.p <= 0 && !(w.p < 0 && p === 100)) fresh.push([w.span, w === units[units.length - 1]]);
         if (p !== w.p) {
           w.p = p;
           // Fully sung: open the clip past the right edge so the outline isn't cut.
@@ -3408,6 +3448,11 @@ BYL.ui = (() => {
         }
         if (p > 0) last = w.span;
       }
+    }
+    if (fresh.length) {
+      // Many at once (the whole line lit, a jump): a few spread over them.
+      const step = Math.ceil(fresh.length / 6);
+      for (let i = 0; i < fresh.length; i += step) BYL.particles.spawn(R, fresh[i][0], fx, Number(R.host.dataset.fxn), fresh[i][1] || step > 1);
     }
     // Đánh máy: the caret sits after the last letter typed.
     if (R.last !== last) {

@@ -34,7 +34,10 @@ BYL.look = (() => {
     wipe: 'word',
     edge: '', // a second outline outside the first, like anime karaoke
     motion: 'none', // chuyển động: how the letters move (MOTIONS)
+    particles: 'none', // hạt bay: what flies off the sung words (fx.js)
+    fxAmount: 100, // how many of them, in percent
   };
+  const FX_KEYS = BYL.particles?.KEYS || ['none'];
   // Chuyển động, after Japanese / Chinese lyric videos and anime karaoke.
   // The first group moves each letter as it is sung (fast attack, slower
   // settle), the second brings a new line in letter by letter.
@@ -113,6 +116,18 @@ BYL.look = (() => {
       get name() { return L('Mộng'); },
       look: { ...MOVING, font: SERIF_FONT, weight: 600, text: '#fff0d7', dim: 85, tracking: 8, sung: '#ffe7a8', sung2: '#e9a94a', stroke: '#2a1a08', sstroke: '#2a1a08', strokeW: 8, scale: 100, motion: 'float' },
     },
+    // Hạt bay (fx.js)
+    sakura: { get name() { return L('Hoa anh đào'); }, look: { ...MOVING, sung: '#ffb3cc', particles: 'petal' } },
+    feather: { get name() { return L('Lông vũ'); }, look: { ...MOVING, font: SERIF_FONT, weight: 600, tracking: 6, sung: '#dfe9ff', particles: 'feather' } },
+    hearts: { get name() { return L('Trái tim'); }, look: { ...MOVING, sung: '#ff5c8a', motion: 'pop', particles: 'heart' } },
+    bubbles: { get name() { return L('Bong bóng'); }, look: { ...MOVING, sung: '#8fe3ff', motion: 'wave', particles: 'bubble' } },
+    snow: { get name() { return L('Tuyết'); }, look: { ...MOVING, sung: '#d6ecff', particles: 'snow' } },
+    fireflies: { get name() { return L('Đom đóm'); }, look: { ...MOVING, sung: '#ffd36b', particles: 'ember' } },
+    confetti: { get name() { return L('Pháo giấy'); }, look: { ...MOVING, weight: 900, upper: true, sung: '#ffe14d', motion: 'pop', particles: 'confetti' } },
+    notes: { get name() { return L('Nốt nhạc'); }, look: { ...MOVING, sung: '#b69cff', motion: 'wave', particles: 'note' } },
+    stardust: { get name() { return L('Bụi sao'); }, look: { ...MOVING, sung: '#fff3b0', particles: 'stardust' } },
+    fireworks: { get name() { return L('Pháo hoa'); }, look: { ...MOVING, weight: 900, sung: '#ff6b6b', sung2: '#ffd93d', particles: 'firework' } },
+    wind: { get name() { return L('Tan theo gió'); }, look: { ...MOVING, dim: 80, sung: '#ffffff', particles: 'dust' } },
   };
   // Padding inside the box / pill, in 1/100 em (top, right, bottom, left).
   // Left unset, each shape keeps its own default.
@@ -314,6 +329,8 @@ BYL.look = (() => {
     s.setProperty('--my', look.margin + '%');
     host.dataset.layout = look.layout;
     host.dataset.motion = MOTION_KEYS.includes(look.motion) ? look.motion : 'none';
+    host.dataset.fx = FX_KEYS.includes(look.particles) ? look.particles : 'none';
+    host.dataset.fxn = Math.max(0, Math.min(300, Number(look.fxAmount) || 100));
     host.dataset.shape = look.shape;
     host.toggleAttribute('data-tgrad', !!look.textGrad);
     host.toggleAttribute('data-grad', !!look.sung2 && look.sung2 !== look.sung);
@@ -330,7 +347,7 @@ BYL.look = (() => {
   // each with a value of its kind, so nothing but our own fonts and plain
   // colours ever reaches the page's styles.
   const COLOR_KEYS = ['text', 'sung', 'sung2', 'mark', 'stroke', 'sstroke', 'bg', 'edge'];
-  const CHOICES = { shape: Object.keys(SHAPE_PAD), layout: ['stagger', 'center2', 'three', 'single'], wipe: ['word', 'line'], motion: MOTION_KEYS, font: FONTS.map(([f]) => f) };
+  const CHOICES = { shape: Object.keys(SHAPE_PAD), layout: ['stagger', 'center2', 'three', 'single'], wipe: ['word', 'line'], motion: MOTION_KEYS, particles: FX_KEYS, font: FONTS.map(([f]) => f) };
   function cleanLook(look) {
     if (!look || typeof look !== 'object') return null;
     const out = {};

@@ -117,6 +117,18 @@ try {
     const ovr = document.getElementById('byl-overlay-host')?.shadowRoot;
     const letters = ovr?.querySelectorAll('.cur .c').length || 0;
     const motion = document.getElementById('byl-overlay-host')?.dataset.motion;
+    // Hạt bay: petals fly off the words while they are sung.
+    const fxSel = () => [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=petal]'));
+    fxSel().value = 'petal';
+    fxSel().dispatchEvent(new Event('change'));
+    vid.play();
+    let petals = 0;
+    for (let i = 0; i < 20 && !petals; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      petals = ovr?.querySelectorAll('.fx .pt').length || 0;
+    }
+    fxSel().value = 'none';
+    fxSel().dispatchEvent(new Event('change'));
     const m2 = [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=pop]'));
     m2.value = 'none';
     m2.dispatchEvent(new Event('change'));
@@ -126,8 +138,9 @@ try {
     kara.click();
     const toggled = kara.classList.contains('on') !== before && !!document.getElementById('byl-overlay-host')?.isConnected === !before;
     kara.click();
-    return { studio, acts: sr.querySelectorAll('.studio h4 .acts').length, overlay, toggled, letters, motion, title: sr.querySelector('.song b').textContent };`);
+    return { studio, acts: sr.querySelectorAll('.studio h4 .acts').length, overlay, toggled, letters, motion, petals, title: sr.querySelector('.song b').textContent };`);
   check('Bảng 🎨 có đủ 5 nhóm, mỗi nhóm có 🎲 ↺', r?.studio?.join() === 'Chữ,Chuyển động,Màu,Nền,Bố cục' && r?.acts === 5, r?.studio?.join() + ' acts ' + r?.acts);
+  check('Hạt bay ra từ chữ đang hát', r?.petals > 0, 'petals ' + r?.petals);
   check('Chuyển động tách lời trên video thành chữ cái', r?.motion === 'pop' && r?.letters > 0, JSON.stringify({ motion: r?.motion, letters: r?.letters }));
   check('Mở 🎨 hiện lời trên video', r?.overlay);
   check('Nút 🎤 Karaoke bật/tắt được', r?.toggled);
