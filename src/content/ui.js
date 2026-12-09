@@ -1402,6 +1402,11 @@ BYL.ui = (() => {
       motion: chance(0.4) ? any(BYL.look.MOTION_KEYS.slice(1)) : 'none',
       particles: chance(0.3) ? any(BYL.particles.KEYS.slice(1)) : 'none',
       fxAmount: 100,
+      fxDir: any(['auto', 'auto', 'downRight', 'downLeft', 'right', 'up', 'spread']),
+      fxDist: int(70, 200),
+      fxSize: int(60, 160),
+      fxSpread: any([24, 24, 60, 120]),
+      fxRandom: int(20, 90),
       unit: any(['char', 'char', 'word', 'line']),
       shape,
       bg: chance(0.8) ? '#000000' : hsl(hue, 0.5, 0.12),
@@ -1536,7 +1541,7 @@ BYL.ui = (() => {
     row(L('Giãn chữ'), range('tracking', -5, 30, ''), flag('upper', L('In hoa')));
     row(L('Hiệu ứng'), seg('wipe', [['word', L('Chạy từng chữ')], ['line', L('Sáng cả dòng')]]));
 
-    section(L('Chuyển động'), ['motion', 'unit', 'particles', 'fxAmount']);
+    section(L('Chuyển động'), ['motion', 'unit', 'particles', 'fxAmount', 'fxSize', 'fxDir', 'fxSpread', 'fxDist', 'fxRandom']);
     {
       const s = el('select');
       const none = el('option', '', L('Không'));
@@ -1562,7 +1567,17 @@ BYL.ui = (() => {
       const fxSel = pick('particles', [['none', 'Không'], ...BYL.particles.NAMES]);
       fxSel.addEventListener('change', () => buildStudio());
       row(L('Hạt bay'), fxSel).title = L('Hạt bay ra từ chữ khi được hát tới');
-      if ((look.particles || 'none') !== 'none') row(L('Lượng hạt'), range('fxAmount', 25, 250));
+      if ((look.particles || 'none') !== 'none') {
+        row(L('Lượng hạt'), range('fxAmount', 25, 250));
+        row(L('Cỡ hạt'), range('fxSize', 40, 250));
+        // Hướng bay: leaves blown off to the right, snow drifting left…
+        const dirSel = pick('fxDir', BYL.particles.DIR_NAMES);
+        dirSel.disabled = look.particles === 'firework';
+        row(L('Hướng bay'), dirSel).title = L('Hạt bay theo hướng nào: tự nhiên (hoa rơi, tim bay lên…), chéo, ngang, lên, xuống hay toả ra');
+        row(L('Độ toả'), range('fxSpread', 0, 180, '°')).title = L('Hạt bay chụm theo một hướng hay toả rộng ra hai bên');
+        row(L('Bay xa'), range('fxDist', 50, 300));
+        row(L('Ngẫu nhiên'), range('fxRandom', 0, 100)).title = L('Các hạt to nhỏ, nhanh chậm, gần xa khác nhau bao nhiêu');
+      }
       // Chuyển theo: each letter, each word, or the whole line at once.
       if ((look.motion || 'none') !== 'none' || (look.particles || 'none') !== 'none')
         row(L('Chuyển theo'), seg('unit', [['char', L('Chữ cái')], ['word', L('Từng chữ')], ['line', L('Cả dòng')]])).title = L(
@@ -3476,7 +3491,14 @@ BYL.ui = (() => {
     if (fresh.length) {
       // Many at once (the whole line lit, a jump): a few spread over them.
       const step = Math.ceil(fresh.length / 6);
-      for (let i = 0; i < fresh.length; i += step) BYL.particles.spawn(R, fresh[i][0], fx, Number(R.host.dataset.fxn), fresh[i][1] || step > 1, fresh[i][2]);
+      const ds = R.host.dataset;
+      for (let i = 0; i < fresh.length; i += step) {
+        const [span, end, word] = fresh[i];
+        BYL.particles.spawn(R, span, fx, {
+          amount: Number(ds.fxn), dist: Number(ds.fxdist), dir: ds.fxdir, size: Number(ds.fxsize), spread: Number(ds.fxspread), rand: Number(ds.fxrand),
+          end: end || step > 1, word,
+        });
+      }
     }
     // Cả dòng: the box counts as sung once the voice reaches the line.
     if (R.lineBox) {
