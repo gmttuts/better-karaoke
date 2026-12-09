@@ -33,6 +33,7 @@ BYL.look = (() => {
     margin: 10,
     wipe: 'word',
     edge: '', // a second outline outside the first, like anime karaoke
+    halo: false, // quầng tối: a soft dark glow round the words, for bright videos
     motion: 'none', // chuyển động: how the letters move (MOTIONS)
     unit: 'char', // chuyển theo: letters, words or the whole line move
     particles: 'none', // hạt bay: what flies off the sung words (fx.js)
@@ -52,11 +53,17 @@ BYL.look = (() => {
     ['Khi dòng mới hiện ra', [['mist', 'Sương'], ['drop', 'Rơi'], ['flip', 'Lật'], ['stretch', 'Kéo giãn'], ['glitch', 'Nhiễu'], ['float', 'Mộng']]],
   ];
   const MOTION_KEYS = ['none', ...MOTIONS.flatMap(([, list]) => list.map(([k]) => k))];
+  // Japanese, Chinese and Korean lines get their own mincho / song / myeongjo
+  // through :lang() (a line's lang is set from its script), so Chinese never
+  // borrows Japanese glyph shapes.
   const SERIF_FONT = 'Georgia, "Hiragino Mincho ProN", "Yu Mincho", "Songti SC", SimSun, serif';
+  const BRUSH_FONT = '"Kaiti SC", STKaiti, KaiTi, BiauKai, "Kaiti TC", serif';
+  // Khi dòng mới hiện ra: these play when a line comes in (MOTIONS[1]).
+  const ENTRY = new Set(['mist', 'drop', 'flip', 'stretch', 'glitch', 'float']);
   const MONO_FONT = 'ui-monospace, Menlo, Consolas, monospace';
-  // The moving styles share a clean base: plain white words, a thin dark
-  // outline and a soft shadow, readable on bright videos too.
-  const MOVING = { textGrad: false, stroke: '#14101c', sstroke: '#14101c', strokeW: 8, layout: 'center2', nextScale: 70, scale: 110, margin: 12 };
+  // The moving styles share a clean base: plain white words, a dark outline
+  // and a soft dark halo, readable on bright videos too.
+  const MOVING = { textGrad: false, stroke: '#14101c', sstroke: '#14101c', strokeW: 13, halo: true, layout: 'center2', nextScale: 70, scale: 110, margin: 12 };
   // Chữ thường trắng viền đen; chữ đã hát đổi màu và đổi viền sang trắng, bóng
   // đổ tối phía dưới giữ chữ đọc được trên mọi nền.
   BYL.LOOKS = {
@@ -96,7 +103,7 @@ BYL.look = (() => {
     },
     mincho: {
       get name() { return L('Thanh mảnh'); },
-      look: { font: SERIF_FONT, weight: 400, textGrad: false, dim: 100, tracking: 14, sung: '#ffa8c8', stroke: '#1c1626', sstroke: '#1c1626', strokeW: 9, layout: 'center2', nextScale: 75, scale: 95, margin: 12 },
+      look: { font: SERIF_FONT, weight: 600, textGrad: false, dim: 100, tracking: 4, sung: '#ff8fbd', strokeW: 0, halo: true, layout: 'center2', nextScale: 75, scale: 100, margin: 12 },
     },
     block: {
       get name() { return L('Khối màu'); },
@@ -104,36 +111,36 @@ BYL.look = (() => {
     },
     neon: {
       get name() { return L('Neon'); },
-      look: { weight: 700, textGrad: false, dim: 45, stroke: '#ff78dc', sstroke: '#ffffff', strokeW: 3, sung: '#ff8ae2', glow: true, layout: 'center2', nextScale: 75, scale: 110, margin: 12 },
+      look: { weight: 700, textGrad: false, dim: 80, stroke: '#ff78dc', sstroke: '#ffffff', strokeW: 5, sung: '#ff8ae2', glow: true, halo: true, layout: 'center2', nextScale: 75, scale: 110, margin: 12 },
     },
     // Động
     pop: { get name() { return L('Nhún'); }, look: { ...MOVING, sung: '#ffd23f', motion: 'pop' } },
     wave: { get name() { return L('Sóng'); }, look: { ...MOVING, sung: '#7fd4ff', motion: 'wave' } },
-    bloom: { get name() { return L('Toả sáng'); }, look: { ...MOVING, dim: 80, sung: '#ffffff', sung2: '#ff5c9a', motion: 'bloom' } },
-    sparkle: { get name() { return L('Lấp lánh'); }, look: { ...MOVING, sung: '#ffe48a', motion: 'sparkle' } },
-    reveal: { get name() { return L('Hiện theo giọng'); }, look: { ...MOVING, sung: '#ffffff', nextScale: 65, motion: 'reveal' } },
+    bloom: { get name() { return L('Toả sáng'); }, look: { ...MOVING, sung: '#ff9ccf', sung2: '#ff5c9a', motion: 'bloom' } },
+    sparkle: { get name() { return L('Lấp lánh'); }, look: { ...MOVING, sung: '#ffd84d', motion: 'sparkle' } },
+    reveal: { get name() { return L('Hiện theo giọng'); }, look: { ...MOVING, sung: '#ffe066', nextScale: 65, motion: 'reveal' } },
     type: { get name() { return L('Đánh máy'); }, look: { ...MOVING, font: MONO_FONT, weight: 700, sung: '#7dffb0', motion: 'type' } },
-    mist: { get name() { return L('Sương'); }, look: { ...MOVING, dim: 75, sung: '#d6ecff', motion: 'mist' } },
+    mist: { get name() { return L('Sương'); }, look: { ...MOVING, dim: 92, sung: '#7cc8ff', motion: 'mist' } },
     drop: { get name() { return L('Rơi'); }, look: { ...MOVING, sung: '#ffe066', motion: 'drop' } },
     flip: { get name() { return L('Lật'); }, look: { ...MOVING, sung: '#ff9e5e', motion: 'flip' } },
     stretch: { get name() { return L('Kéo giãn'); }, look: { ...MOVING, sung: '#9effc6', motion: 'stretch' } },
-    glitch: { get name() { return L('Nhiễu'); }, look: { ...MOVING, weight: 900, upper: true, sung: '#00f0ff', motion: 'glitch' } },
+    glitch: { get name() { return L('Nhiễu'); }, look: { ...MOVING, weight: 900, sung: '#00f0ff', motion: 'glitch' } },
     float: {
       get name() { return L('Mộng'); },
-      look: { ...MOVING, font: SERIF_FONT, weight: 600, text: '#fff0d7', dim: 85, tracking: 8, sung: '#ffe7a8', sung2: '#e9a94a', stroke: '#2a1a08', sstroke: '#2a1a08', strokeW: 8, scale: 100, motion: 'float' },
+      look: { ...MOVING, font: SERIF_FONT, weight: 600, text: '#fff0d7', dim: 95, tracking: 4, sung: '#ffc44d', sung2: '#e9853a', stroke: '#2a1a08', sstroke: '#2a1a08', strokeW: 11, scale: 100, motion: 'float' },
     },
     // Hạt bay (fx.js)
     sakura: { get name() { return L('Hoa anh đào'); }, look: { ...MOVING, sung: '#ffb3cc', particles: 'petal', fxDir: 'downRight', fxDist: 170 } },
-    feather: { get name() { return L('Lông vũ'); }, look: { ...MOVING, font: SERIF_FONT, weight: 600, tracking: 6, sung: '#dfe9ff', particles: 'feather' } },
+    feather: { get name() { return L('Lông vũ'); }, look: { ...MOVING, font: SERIF_FONT, weight: 700, tracking: 3, sung: '#9fc2ff', particles: 'feather', fxAmount: 80 } },
     hearts: { get name() { return L('Trái tim'); }, look: { ...MOVING, sung: '#ff5c8a', motion: 'pop', particles: 'heart' } },
     bubbles: { get name() { return L('Bong bóng'); }, look: { ...MOVING, sung: '#8fe3ff', motion: 'wave', particles: 'bubble' } },
-    snow: { get name() { return L('Tuyết'); }, look: { ...MOVING, sung: '#d6ecff', particles: 'snow', fxDir: 'downLeft', fxDist: 140 } },
+    snow: { get name() { return L('Tuyết'); }, look: { ...MOVING, sung: '#8fd0ff', particles: 'snow', fxDir: 'downLeft', fxDist: 140 } },
     fireflies: { get name() { return L('Đom đóm'); }, look: { ...MOVING, sung: '#ffd36b', particles: 'ember' } },
-    confetti: { get name() { return L('Pháo giấy'); }, look: { ...MOVING, weight: 900, upper: true, sung: '#ffe14d', motion: 'pop', particles: 'confetti' } },
+    confetti: { get name() { return L('Pháo giấy'); }, look: { ...MOVING, weight: 900, sung: '#ffe14d', motion: 'pop', particles: 'confetti', fxAmount: 70 } },
     notes: { get name() { return L('Nốt nhạc'); }, look: { ...MOVING, sung: '#b69cff', motion: 'wave', particles: 'note' } },
-    stardust: { get name() { return L('Bụi sao'); }, look: { ...MOVING, sung: '#fff3b0', particles: 'stardust' } },
+    stardust: { get name() { return L('Sao rơi'); }, look: { ...MOVING, sung: '#ffd84d', particles: 'stardust' } },
     fireworks: { get name() { return L('Pháo hoa'); }, look: { ...MOVING, weight: 900, sung: '#ff6b6b', sung2: '#ffd93d', particles: 'firework' } },
-    wind: { get name() { return L('Tan theo gió'); }, look: { ...MOVING, dim: 80, sung: '#ffffff', particles: 'dust' } },
+    wind: { get name() { return L('Tan theo gió'); }, look: { ...MOVING, sung: '#7fe3ff', particles: 'dust' } },
   };
   // Padding inside the box / pill, in 1/100 em (top, right, bottom, left).
   // Left unset, each shape keeps its own default.
@@ -153,6 +160,7 @@ BYL.look = (() => {
     ['"Comic Sans MS", cursive', 'Comic Sans'],
     [SERIF_FONT, 'Có chân thanh (hợp lời Nhật, Trung)'],
     [MONO_FONT, 'Máy đánh chữ'],
+    [BRUSH_FONT, 'Thư pháp (Cổ phong)'],
   ];
 
   // Roboto Condensed (bundled, Vietnamese subset included) for the karaoke
@@ -194,7 +202,7 @@ BYL.look = (() => {
       display: flex; justify-content: center; font-family: var(--font, Roboto), Roboto, Arial, sans-serif; }
     :host([data-pos=top]) { bottom: auto; top: var(--my, 13%); }
     :host([data-pip]) { position: absolute; inset: 0; align-items: center; }
-    .ov { display: flex; flex-direction: column; align-items: center; max-width: 90%; text-align: center; }
+    .ov { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; max-width: 90%; text-align: center; }
     :host([data-pip]) .ov { max-width: 94%; }
     .ov:empty { display: none; }
     .l { line-height: 1.22; letter-spacing: var(--ls, .01em); font-weight: var(--wt, 800); color: var(--text, #fff);
@@ -218,6 +226,11 @@ BYL.look = (() => {
     .prev { opacity: .6; margin-bottom: .15em; }
     .next { opacity: .8; margin-top: .2em; }
     .tr { font-size: var(--trs, .7em); margin-top: .1em; }
+    /* The script's own fonts: mincho / song / myeongjo for the serif look. */
+    :host([data-serif]) .l:lang(ja) { font-family: Georgia, "Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", serif; }
+    :host([data-serif]) .l:lang(zh) { font-family: Georgia, "Songti SC", STSong, "Noto Serif SC", SimSun, serif; }
+    :host([data-serif]) .l:lang(ko) { font-family: Georgia, AppleMyungjo, "Nanum Myeongjo", "Noto Serif KR", serif; }
+    :host([data-serif]) .l:is(:lang(ja), :lang(zh)) { letter-spacing: calc(var(--ls) + .08em); }
     .hint { font-size: .45em; color: #fff; opacity: .85; -webkit-text-stroke: 0; filter: none; text-shadow: 0 1px 3px #000; font-weight: 500; font-family: Roboto, Arial, sans-serif; }
 
     :host([data-shape=box]) .ov { background: var(--bg); backdrop-filter: blur(6px); padding: var(--pad); border-radius: .45em; }
@@ -254,6 +267,7 @@ BYL.look = (() => {
 
     /* Khối từng từ: each word on its own block, its shadow in the sung colour. */
     :host([data-shape=block]) .wd { background: var(--bg); padding: var(--pad); margin: 0 .05em; box-shadow: .12em .12em 0 var(--sung); }
+    :host([data-shape=block]) .l:not(.cur) .wd { box-shadow: none; margin: 0; }
 
     /* ----- Chuyển động. With a motion the sung line is split into letters
        (.wd > .w.c), each with its own wipe, --i its place in the line. ----- */
@@ -261,41 +275,49 @@ BYL.look = (() => {
     /* Cả dòng: the box round the line's words. */
     .lu { position: relative; display: inline-block; white-space: normal; }
     /* Theo giọng hát: a letter moves when the voice reaches it. Fast attack,
-       slower settle, peak on the start of the letter. */
-    :host([data-motion=pop]) .c.s { animation: byl-pop .42s both; transform-origin: 50% 80%; }
-    @keyframes byl-pop { 0% { transform: scale(1); } 18% { transform: scale(1.32); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
-    :host([data-motion=wave]) .c.s { animation: byl-wave .55s cubic-bezier(.3,.6,.3,1) both; }
-    @keyframes byl-wave { 30% { transform: translateY(-.28em); } }
-    :host([data-motion=bloom]) .c.s .f { animation: byl-bloom .9s ease-out both; }
-    @keyframes byl-bloom { 0% { text-shadow: none; } 20% { text-shadow: 0 0 .15em #fff, 0 0 .6em var(--sung2), 0 0 1.2em var(--sung2); }
-      100% { text-shadow: 0 0 .1em rgba(255,255,255,.6), 0 0 .35em var(--sung2); } }
+       slower settle, peak on the start of the letter. A word moves less than
+       a letter, the whole line less again. */
+    :host { --pk: 1.16; }
+    :host([data-unit=word]) { --pk: 1.1; }
+    :host([data-unit=line]) { --pk: 1.03; }
+    :host([data-motion=pop]) .c.s { animation: byl-pop .3s both; transform-origin: 50% 100%; }
+    @keyframes byl-pop { 0% { transform: none; } 15% { transform: translateY(-.06em) scale(var(--pk)); animation-timing-function: cubic-bezier(.3,.6,.4,1); } 100% { transform: none; } }
+    :host([data-motion=wave]) .c.s { animation: byl-wave .45s both; }
+    @keyframes byl-wave { 0% { transform: none; } 18% { transform: translateY(-.16em); animation-timing-function: cubic-bezier(.3,.6,.4,1); } 100% { transform: none; } }
+    :host([data-motion=bloom]) .c.s .f { animation: byl-bloom .8s ease-out both; }
+    @keyframes byl-bloom { 0% { text-shadow: none; } 20% { text-shadow: 0 0 .3em var(--sung2), 0 0 .8em var(--sung2); } 100% { text-shadow: none; } }
     /* Lấp lánh: two little sparks fly off a letter as it is sung. */
     :host([data-motion=sparkle]) .c.s .b::before, :host([data-motion=sparkle]) .c.s .b::after { content: '✦'; position: absolute; left: 50%; top: 10%;
       font-size: .32em; color: var(--sung); -webkit-text-stroke: 0; text-shadow: 0 0 .4em var(--sung2); animation: byl-spark .8s ease-out both; }
     :host([data-motion=sparkle]) .c.s .b::after { animation: byl-spark2 .9s ease-out both; }
     @keyframes byl-spark { from { opacity: 1; transform: translate(-50%, 0) scale(.6); } to { opacity: 0; transform: translate(-160%, -180%) scale(1.2) rotate(90deg); } }
     @keyframes byl-spark2 { from { opacity: 1; transform: translate(-50%, 0) scale(.5); } to { opacity: 0; transform: translate(80%, -220%) scale(1) rotate(-120deg); } }
-    /* Hiện theo giọng / Đánh máy: a letter shows only once it is sung. */
-    :host([data-motion=reveal]) .cur .c { opacity: 0; transform: translateY(.35em); filter: blur(.1em);
-      transition: opacity .25s, transform .35s cubic-bezier(.2,.8,.2,1), filter .3s; }
-    :host([data-motion=reveal]) .cur .c.s { opacity: 1; transform: none; filter: none; }
+    /* Hiện theo giọng / Đánh máy: the letters not sung yet stay faint (never
+       hidden: a singer reads ahead), each comes up as it is sung. */
+    :host([data-motion=reveal]) .cur .c { opacity: .3; transform: translateY(.15em); transition: opacity .2s, transform .3s cubic-bezier(.2,.8,.2,1); }
+    :host([data-motion=reveal]) .cur .c.s { opacity: 1; transform: none; }
     :host([data-motion=reveal]) .next { opacity: .5; }
-    :host([data-motion=type]) .cur .c:not(.s) { visibility: hidden; }
-    :host([data-motion=type]) .cur .c.last::after { content: ''; position: absolute; right: -.08em; top: .15em; bottom: .15em; width: .07em;
-      background: var(--sung); animation: byl-caret .8s steps(1) infinite; }
-    @keyframes byl-caret { 50% { opacity: 0; } }
-    /* Khi dòng mới hiện ra: the letters of a new line come in one by one. */
-    :host([data-motion=mist]) .cur .c { animation: byl-mist .7s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i) * 28ms); }
-    @keyframes byl-mist { from { opacity: 0; filter: blur(.35em); transform: translateY(.15em); } }
-    :host([data-motion=drop]) .cur .c { animation: byl-drop .6s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(var(--i) * 35ms); }
-    @keyframes byl-drop { from { opacity: 0; transform: translateY(-1.1em) rotate(-25deg); } }
-    :host([data-motion=flip]) .cur { perspective: 8em; }
-    :host([data-motion=flip]) .cur .c { animation: byl-flip .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 30ms); transform-origin: 50% 100%; }
-    @keyframes byl-flip { from { opacity: 0; transform: rotateX(-95deg); } }
-    :host([data-motion=stretch]) .cur .c { animation: byl-stretch .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 20ms); transform-origin: 0 50%; }
-    @keyframes byl-stretch { from { opacity: 0; transform: translateX(-1.5em) scaleX(3); } }
+    :host([data-motion=type]) .cur .c:not(.s) { opacity: .3; }
+    :host([data-motion=type]) .cur .c.last::after { content: ''; position: absolute; right: -.08em; top: .15em; bottom: .15em; width: .07em; background: var(--sung); }
+    /* Khi dòng mới hiện ra: a line's letters come in one by one when it gets
+       .in, the whole line in at most ~.4s however long it is (--n letters).
+       The line coming next comes in a little before it is sung (lead-in) and
+       shows faint until then; it starts from --o0. */
+    :host([data-entry]) .next:not(.in) { opacity: .4; }
+    .l.next.in { --o0: .4; }
+    .l.in .c { animation-delay: min(calc(var(--i) * 28ms), calc(var(--i) * 380ms / var(--n, 1))); }
+    :host([data-motion=mist]) .l.in .c { animation-name: byl-mist; animation-duration: .45s; animation-timing-function: cubic-bezier(.2,.7,.2,1); animation-fill-mode: both; }
+    @keyframes byl-mist { from { opacity: var(--o0, 0); filter: blur(.15em); transform: translateY(.12em); } }
+    :host([data-motion=drop]) .l.in .c { animation-name: byl-drop; animation-duration: .45s; animation-timing-function: cubic-bezier(.16,1,.3,1); animation-fill-mode: both; }
+    @keyframes byl-drop { from { opacity: var(--o0, 0); transform: translateY(-.6em); } }
+    :host([data-motion=flip]) .l.in { perspective: 8em; }
+    :host([data-motion=flip]) .l.in .c { animation-name: byl-flip; animation-duration: .4s; animation-timing-function: cubic-bezier(.2,.8,.2,1); animation-fill-mode: both;
+      transform-origin: 50% 100%; backface-visibility: hidden; }
+    @keyframes byl-flip { from { opacity: var(--o0, 0); transform: rotateX(-95deg); } }
+    :host([data-motion=stretch]) .l.in .c { animation-name: byl-stretch; animation-duration: .45s; animation-timing-function: cubic-bezier(.2,.8,.2,1); animation-fill-mode: both; transform-origin: 0 50%; }
+    @keyframes byl-stretch { from { opacity: var(--o0, 0); transform: translateX(-.6em) scaleX(1.6); } }
     /* Nhiễu: one short glitch as the line comes in, then it stays clean. */
-    :host([data-motion=glitch]) .cur { animation: byl-glitch .32s steps(1) both; }
+    :host([data-motion=glitch]) .l.in { animation: byl-glitch .32s steps(1) both; }
     @keyframes byl-glitch { 0% { opacity: 0; }
       10% { opacity: 1; transform: translateX(-.08em) skewX(-12deg); text-shadow: .06em 0 #ff0050, -.06em 0 #00f0ff; clip-path: inset(10% 0 55% 0); }
       25% { transform: translateX(.1em); clip-path: inset(50% 0 10% 0); text-shadow: -.08em 0 #ff0050, .08em 0 #00f0ff; }
@@ -303,12 +325,12 @@ BYL.look = (() => {
       60%, 100% { transform: none; clip-path: none; text-shadow: none; } }
     :host([data-motion=glitch]) .c.s { animation: byl-glc .18s steps(1) both; }
     @keyframes byl-glc { 0% { transform: translate(.05em, -.04em); } 50% { transform: translate(-.04em, .03em); } 100% { transform: none; } }
-    /* Mộng: the line rises out of a haze, its letters drifting apart. */
-    :host([data-motion=float]) .cur { animation: byl-float 1.1s cubic-bezier(.2,.7,.2,1) both; }
-    @keyframes byl-float { from { opacity: 0; transform: translateY(.6em); letter-spacing: 0; } }
-    :host([data-motion=float]) .cur .c { animation: byl-haze 1.1s ease-out both; }
-    @keyframes byl-haze { from { filter: blur(.2em); } }
-    @media (prefers-reduced-motion: reduce) { .c, .cur, .c .f, .c .b::before, .c .b::after { animation: none !important; transition: none !important; } }
+    /* Mộng: the line rises out of a haze (blur only at the start). */
+    :host([data-motion=float]) .l.in { animation: byl-float .7s cubic-bezier(.2,.7,.2,1) both; }
+    @keyframes byl-float { from { opacity: var(--o0, 0); transform: translateY(.5em); } }
+    :host([data-motion=float]) .l.in .c { animation: byl-haze .4s ease-out both; }
+    @keyframes byl-haze { from { filter: blur(.15em); } }
+    @media (prefers-reduced-motion: reduce) { .c, .l, .c .f, .c .b::before, .c .b::after { animation: none !important; transition: none !important; } }
   `;
 
   // Push a look onto a renderer host as CSS variables / attributes.
@@ -329,7 +351,9 @@ BYL.look = (() => {
     const e = look.edge;
     const edge = e ? `drop-shadow(.05em 0 0 ${e}) drop-shadow(-.05em 0 0 ${e}) drop-shadow(0 .05em 0 ${e}) drop-shadow(0 -.05em 0 ${e}) ` : '';
     const shade = look.shadow ? 'drop-shadow(.03em .06em .02em rgba(0,0,0,.6)) drop-shadow(0 0 .12em rgba(0,0,0,.35))' : '';
-    s.setProperty('--shadow', edge + shade || 'none');
+    // Quầng tối: a wider, softer dark glow, so pale words hold on bright video.
+    const halo = look.halo ? ' drop-shadow(0 0 .2em rgba(0,0,0,.6))' : '';
+    s.setProperty('--shadow', (edge + shade + halo).trim() || 'none');
     s.setProperty('--bg', rgba(look.bg, look.bgAlpha));
     s.setProperty('--next', look.nextScale / 100 + 'em');
     s.setProperty('--trs', (look.nextScale * 0.7) / 100 + 'em');
@@ -337,6 +361,8 @@ BYL.look = (() => {
     s.setProperty('--my', look.margin + '%');
     host.dataset.layout = look.layout;
     host.dataset.motion = MOTION_KEYS.includes(look.motion) ? look.motion : 'none';
+    host.toggleAttribute('data-entry', ENTRY.has(look.motion));
+    host.toggleAttribute('data-serif', look.font === SERIF_FONT);
     host.dataset.unit = ['char', 'word', 'line'].includes(look.unit) ? look.unit : 'char';
     host.dataset.fx = FX_KEYS.includes(look.particles) ? look.particles : 'none';
     host.dataset.fxn = Math.max(0, Math.min(300, Number(look.fxAmount) || 100));
@@ -377,5 +403,5 @@ BYL.look = (() => {
     return Object.keys(out).length ? { ...BASE_LOOK, ...out } : null;
   }
 
-  return { KARAOKE_FONT, BASE_LOOK, MOTIONS, MOTION_KEYS, PAD_KEYS, SHAPE_PAD, padOf, FONTS, loadFont, presetLook, compose, cleanLook, OVERLAY_CSS, paintLook };
+  return { KARAOKE_FONT, BASE_LOOK, MOTIONS, MOTION_KEYS, ENTRY, PAD_KEYS, SHAPE_PAD, padOf, FONTS, loadFont, presetLook, compose, cleanLook, OVERLAY_CSS, paintLook };
 })();

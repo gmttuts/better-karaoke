@@ -15,6 +15,7 @@ BYL.particles = (() => {
     star: 'M12 0c.8 6.4 4.8 10.6 12 12-7.2 1.4-11.2 5.6-12 12-.8-6.4-4.8-10.6-12-12C7.2 10.6 11.2 6.4 12 0z',
     flake: 'M11 0h2v24h-2zM1.6 5.3l1-1.7 19.8 14.9-1 1.7zm0 13.4L21.4 3.6l1 1.7L2.6 20.4z',
   };
+  const CAP = 90; // particles alive at once, per renderer
   const rnd = (a, b) => a + Math.random() * (b - a);
   const any = (list) => list[Math.floor(Math.random() * list.length)];
   const side = () => (Math.random() < 0.5 ? -1 : 1);
@@ -27,9 +28,9 @@ BYL.particles = (() => {
   // side: swings, em), spin / spin3 / wob (turn), and how it fades. Each is
   // its own animation on its own property, so nothing stops halfway.
   const KINDS = {
-    petal: { n: 0.9, at: [0.5, 0.2], size: [0.45, 0.7], d: [1.8, 2.6], m: ['go:cubic-bezier(.3,.1,.6,.9)', 'sway:2:.35', 'spin3', 'fade'], path: 'petal', c: () => any(['#ffd1e1', '#ffb3cc', '#ffc2d6', '#ffe1ea', '#ff9fc0']),
+    petal: { n: 0.9, at: [0.5, 0.55], size: [0.45, 0.7], d: [1.8, 2.6], m: ['go:cubic-bezier(.3,.1,.6,.9)', 'sway:2:.35', 'spin3', 'fade'], path: 'petal', c: () => any(['#ffd1e1', '#ffb3cc', '#ffc2d6', '#ffe1ea', '#ff9fc0']),
       v: () => ({ dx: rnd(0.6, 2.2) * side(), dy: rnd(1.3, 2.6), r: rnd(200, 560) * side() }) },
-    feather: { n: 0.55, at: [0.5, 0.1], size: [0.65, 0.95], d: [2.6, 3.4], m: ['go:linear', 'sway:3:.55', 'wob:3:24', 'fade'], path: 'feather', c: () => any(['#ffffff', '#f4f0ff', '#fff6e6']),
+    feather: { n: 0.3, at: [0.5, 0.4], size: [0.4, 0.6], d: [2.6, 3.4], m: ['go:linear', 'sway:3:.55', 'wob:3:24', 'fade'], path: 'feather', c: () => any(['#dfe8ff', '#ffe3ef', '#fff1d6', 'var(--sung)']),
       v: () => ({ dx: rnd(-0.4, 0.4), dy: rnd(1.6, 2.4), r: 0 }) },
     heart: { n: 0.6, at: [0.5, 0.15], size: [0.35, 0.6], d: [1.6, 2.2], m: ['go:cubic-bezier(.25,.7,.45,1)', 'sway:3:.2', 'wob:3:14', 'popin'], path: 'heart', c: () => any(['var(--sung)', '#ff5c8a', '#ff8fb1', '#ff3d6e']),
       v: () => ({ dx: rnd(-0.7, 0.7), dy: -rnd(1.3, 2.3), r: rnd(-25, 25) }) },
@@ -39,14 +40,14 @@ BYL.particles = (() => {
       v: () => ({ dx: rnd(0.2, 0.6) * side(), dy: rnd(1.2, 2.2), r: rnd(90, 240) * side() }) },
     ember: { n: 0.8, at: [0.5, 0.5], size: [0.08, 0.15], d: [1.6, 2.6], m: ['go:cubic-bezier(.3,.6,.5,1)', 'sway:2:.35', 'flicker'], cls: 'glow', c: () => any(SUNG),
       v: () => ({ dx: rnd(-1, 1), dy: -rnd(0.9, 2), r: 0 }) },
-    confetti: { n: 1.1, at: [0.5, 0.1], size: [0.22, 0.32], d: [1.4, 2], m: ['go:cubic-bezier(.35,.1,.7,.8)', 'hop', 'spin3', 'fadelate'], cls: 'paper', c: () => any([...SUNG, '#4dd6ff', '#ff5c9a', '#ffe14d', '#7dff9a']),
-      v: () => ({ dx: rnd(-1.4, 1.4), dy: rnd(0.9, 1.8), up: -rnd(0.5, 1.1), r: rnd(360, 900) * side() }) },
+    confetti: { n: 0.9, at: [0.5, 0.1], size: [0.3, 0.42], d: [1.4, 2], m: ['go:cubic-bezier(.35,.1,.7,.8)', 'hop', 'spin3', 'fadelate'], cls: 'paper', c: () => any([...SUNG, '#4dd6ff', '#ff5c9a', '#ffe14d', '#7dff9a']),
+      v: () => ({ dx: rnd(0.6, 1.6) * side(), dy: rnd(0.9, 1.8), up: -rnd(0.6, 1.2), r: rnd(360, 900) * side() }) },
     note: { n: 0.45, at: [0.5, 0.1], size: [0.4, 0.6], d: [1.6, 2.3], m: ['go:cubic-bezier(.25,.7,.45,1)', 'sway:2:.28', 'wob:2:18', 'popin'], path: 'note', c: () => any(SUNG),
       v: () => ({ dx: rnd(0.5, 1.3) * side(), dy: -rnd(1, 1.8), r: rnd(-30, 30) }) },
-    stardust: { n: 2, at: [0.5, 0.6], size: [0.22, 0.4], d: [0.8, 1.3], m: ['go:cubic-bezier(.3,.6,.4,1)', 'spin', 'shrink'], path: 'star', cls: 'shine', c: () => any([...SUNG, '#ffffff']),
+    stardust: { n: 1.2, at: [0.5, 0.6], size: [0.22, 0.4], d: [0.8, 1.3], m: ['go:cubic-bezier(.3,.6,.4,1)', 'spin', 'shrink'], path: 'star', cls: 'shine', c: () => any([...SUNG, '#ffffff']),
       v: () => ({ dx: rnd(-0.3, 0.9), dy: rnd(0.35, 1), r: rnd(90, 270) * side() }) },
-    firework: { n: 0, at: [0.5, 0.2], size: [0.07, 0.1], d: [1, 1.4], m: ['go:cubic-bezier(.1,.7,.3,1)', 'grav', 'fadelate'], cls: 'glow', c: () => any(SUNG), v: () => ({}) },
-    dust: { n: 3, at: [0.5, 0.55], size: [0.05, 0.11], d: [1, 1.6], m: ['go:cubic-bezier(.5,0,.8,.6)', 'fade'], cls: 'dot', c: () => 'var(--sung)',
+    firework: { n: 0, at: [0.5, 0.2], size: [0.12, 0.16], d: [1, 1.4], m: ['go:cubic-bezier(.1,.7,.3,1)', 'grav', 'fadelate'], cls: 'glow', c: () => any(SUNG), v: () => ({}) },
+    dust: { n: 1.5, at: [0.5, 0.55], size: [0.05, 0.11], d: [1, 1.6], m: ['go:cubic-bezier(.5,0,.8,.6)', 'fade'], cls: 'dot', c: () => 'var(--sung)',
       v: () => ({ dx: rnd(1, 3), dy: rnd(-0.9, 0.2), r: 0 }) },
   };
   // Trộn ngẫu nhiên: each letter throws a different kind (not the fireworks,
@@ -56,7 +57,7 @@ BYL.particles = (() => {
   // Labels go through L() where they are shown.
   const NAMES = [
     ['petal', 'Hoa anh đào'], ['feather', 'Lông vũ'], ['heart', 'Trái tim'], ['bubble', 'Bong bóng'], ['snow', 'Tuyết'], ['ember', 'Đom đóm'],
-    ['confetti', 'Pháo giấy'], ['note', 'Nốt nhạc'], ['stardust', 'Bụi sao'], ['firework', 'Pháo hoa'], ['dust', 'Tan theo gió'],
+    ['confetti', 'Pháo giấy'], ['note', 'Nốt nhạc'], ['stardust', 'Sao rơi'], ['firework', 'Pháo hoa'], ['dust', 'Tan theo gió'],
     ['mix', '🎲 Trộn ngẫu nhiên'],
   ];
 
@@ -88,7 +89,7 @@ BYL.particles = (() => {
   // Labels go through L() where they are shown.
   const DIR_NAMES = [
     ['auto', 'Tự nhiên'], ['down', '↓ Rơi xuống'], ['downRight', '↘ Chéo sang phải'], ['right', '→ Sang phải'], ['upRight', '↗ Chéo lên phải'],
-    ['up', '↑ Bay lên'], ['upLeft', '↖ Chéo lên trái'], ['left', '← Sang trái'], ['downLeft', '↙ Chéo sang trái'], ['spread', '✳ Toả ra mọi hướng'],
+    ['up', '↑ Bay lên'], ['upLeft', '↖ Chéo lên trái'], ['left', '← Sang trái'], ['downLeft', '↙ Chéo sang trái'], ['spread', '✳ Mọi hướng'],
   ];
   // spread: Độ toả, how wide (deg) the particles fan out round their way.
   const turnFor = (kind, dir, spread = 24) => {
@@ -152,7 +153,9 @@ BYL.particles = (() => {
     if (kind === 'mix') kind = any(MIXED);
     const k = KINDS[kind];
     if (!k || still.matches || !R.fx || !span.isConnected) return;
-    if (R.fx.childElementCount > 90) return;
+    // Near the cap they thin out instead of stopping all at once.
+    const busy = () => Math.random() < (R.fx.childElementCount / CAP) ** 2;
+    if (R.fx.childElementCount >= CAP) return;
     const h = R.host.getBoundingClientRect();
     const b = span.getBoundingClientRect();
     if (!b.width) return;
@@ -166,7 +169,8 @@ BYL.particles = (() => {
     const size = Math.max(0.3, Math.min(3, (o.size ?? 100) / 100));
     const rand = Math.max(0, Math.min(1, (o.rand ?? 50) / 100));
     if (kind === 'firework') {
-      if (!o.end) return;
+      // At the end of a line, and now and then at the end of a word.
+      if (!o.lineEnd && !(o.end && Math.random() < 0.25)) return;
       const n = Math.round(9 * Math.min(1.6, Math.max(0.5, f)));
       const x = x0 + b.width * 0.5;
       const y = y0 + b.height * 0.15;
@@ -180,7 +184,7 @@ BYL.particles = (() => {
     }
     let n = k.n * f * (o.word ? 2.5 : 1);
     while (n > 0) {
-      if (n >= 1 || Math.random() < n) {
+      if ((n >= 1 || Math.random() < n) && !busy()) {
         const x = x0 + b.width * (o.word ? Math.random() : k.at[0] + rnd(-0.3, 0.3));
         const turn = turnFor(kind, o.dir, o.spread);
         // Turned away from its own way, it starts from the letter's middle.
@@ -223,14 +227,15 @@ BYL.particles = (() => {
   }
 
   const CSS = `
-    .fx { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 3; }
+    /* Behind the words (.ov sits over it), so they never hide a letter. */
+    .fx { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 0; }
     .pto { position: absolute; width: 0; height: 0; pointer-events: none; }
     .pt { position: absolute; left: 0; top: 0; width: 1em; height: 1em; margin: -.5em 0 0 -.5em; color: var(--c); opacity: 0;
       pointer-events: none; will-change: transform, opacity; -webkit-text-stroke: 0; }
     .pt svg { display: block; width: 100%; height: 100%; fill: currentColor; overflow: visible; filter: drop-shadow(0 .04em .06em rgba(0,0,0,.35)); }
     .pt.dot { border-radius: 50%; background: var(--c); box-shadow: 0 0 .5em var(--c); }
     .pt.glow { border-radius: 50%; background: #fff; box-shadow: 0 0 .25em .12em var(--c), 0 0 .8em .2em var(--c); }
-    .pt.paper { width: .55em; border-radius: .06em; background: var(--c); }
+    .pt.paper { width: .7em; border-radius: .06em; background: var(--c); }
     .pt.shine svg { filter: drop-shadow(0 0 .25em var(--c)); }
     .pt.bubble { border-radius: 50%; border: .06em solid rgba(255,255,255,.8); box-sizing: border-box;
       background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.95) 0 10%, rgba(255,255,255,.18) 22%, rgba(150,220,255,.12) 60%, rgba(255,255,255,.4) 100%); }

@@ -124,13 +124,13 @@ try {
     const motion = document.getElementById('byl-overlay-host')?.dataset.motion;
     // Chuyển theo: words, then the whole line, then back to letters.
     const unitBtn = (t) => [...sr.querySelectorAll('.studio .seg button')].find((b) => b.textContent === t);
-    unitBtn('Từng chữ')?.click();
+    unitBtn('Từng từ')?.click();
     await new Promise((r) => setTimeout(r, 500));
     const byWord = ovr?.querySelectorAll('.cur .wd.c').length || 0;
-    unitBtn('Cả dòng')?.click();
+    unitBtn('Cả câu')?.click();
     await new Promise((r) => setTimeout(r, 500));
     const byLine = ovr?.querySelectorAll('.cur .lu.c').length || 0;
-    unitBtn('Chữ cái')?.click();
+    unitBtn('Từng ký tự')?.click();
     await new Promise((r) => setTimeout(r, 300));
     // Hạt bay: petals fly off the words while they are sung.
     const fxSel = () => [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=petal]'));

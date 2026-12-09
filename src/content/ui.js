@@ -130,6 +130,7 @@ BYL.ui = (() => {
   };
   const LOOK_KINDS = [['static', 'Tĩnh'], ['anim', 'Động'], ['fx', 'Hạt bay'], ['mine', '★ Của bạn']];
   let galleryTab = null; // null: the tab of the style in use
+  let fxMore = false; // 🎨 Hạt bay: the fine controls open
 
   // The look in use comes from a slot: the channel's own one when the user
   // pinned a style to this channel (📌), else the global one.
@@ -1295,19 +1296,36 @@ BYL.ui = (() => {
       const n = parseInt(String(h || '#000').slice(1), 16);
       return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
     };
+    // The tiles show a bit of the song on screen (its script, its accents),
+    // or a short English line when there is none.
+    const words = (() => {
+      const c = state.current;
+      const line = c && singable(c.lines).map((i) => c.lines[i].text).find((s) => s && s.trim().length >= 6 && !/^[♪\s]+$/.test(s));
+      if (!line) return ['Light', ' the way'];
+      const cjk = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(line) && !/\s/.test(line.trim().slice(0, 8));
+      if (cjk) {
+        const g = letters(line.trim()).slice(0, 7);
+        return [g.slice(0, 2).join(''), g.slice(2).join('')];
+      }
+      const w = line.trim().split(/\s+/);
+      let rest = '';
+      for (const x of w.slice(1)) if ((w[0] + rest + x).length <= 16) rest += ' ' + x;
+      return [w[0].slice(0, 12), rest];
+    })();
     for (const [key, name] of tiles) {
       const look = compose(key, null);
       const t = el('button', 'tile' + (key === cur ? ' on' : ''));
       t.setAttribute('aria-pressed', String(key === cur));
       const prev = el('span', 'prev');
       const line = el('span', 'sample');
-      const sung = el('span', '', look.upper ? 'LIGHT' : 'Light');
-      const rest = el('span', '', look.upper ? ' THE WAY' : ' the way');
+      const sung = el('span', '', look.upper ? words[0].toUpperCase() : words[0]);
+      const rest = el('span', '', look.upper ? words[1].toUpperCase() : words[1]);
       sung.style.color = look.sung;
       rest.style.color = look.text;
       rest.style.opacity = Math.max(0.35, (look.dim ?? 100) / 100);
       line.style.fontWeight = look.weight;
       if (look.font) line.style.fontFamily = look.font;
+      line.lang = scriptLang(words.join('')) || '';
       if (look.edge) line.style.textShadow = `0 0 1px ${look.stroke}, 0 0 2px ${look.edge}, 0 0 3px ${look.edge}`;
       else if (look.strokeW) line.style.textShadow = `0 0 1px ${look.stroke}, 0 0 2px ${look.stroke}`;
       else if (look.shadow) line.style.textShadow = '0 1px 3px rgba(0,0,0,.8)';
@@ -1404,10 +1422,11 @@ BYL.ui = (() => {
       strokeW,
       shadow: !mark && (shape === 'none' || chance(0.4)),
       glow: chance(0.2),
+      halo: chance(0.5),
       edge: '',
       motion: chance(0.4) ? any(BYL.look.MOTION_KEYS.slice(1)) : 'none',
       particles: chance(0.3) ? any(BYL.particles.KEYS.slice(1)) : 'none',
-      fxAmount: 100,
+      fxAmount: any([50, 100, 100, 160]),
       fxDir: any(['auto', 'auto', 'downRight', 'downLeft', 'right', 'up', 'spread']),
       fxDist: int(70, 200),
       fxSize: int(60, 160),
@@ -1568,30 +1587,51 @@ BYL.ui = (() => {
         editLook({ motion: s.value }, true);
         buildStudio();
       });
-      row(L('Kiểu'), s).title = L('Chữ cái chuyển động theo giọng hát, hoặc lần lượt hiện ra khi sang dòng mới');
+      row(L('Hiệu ứng chữ'), s).title = L('Chữ cái chuyển động theo giọng hát, hoặc lần lượt hiện ra khi sang dòng mới');
       // Hạt bay: goes with any motion (Nhún + Trái tim…).
       const fxSel = pick('particles', [['none', 'Không'], ...BYL.particles.NAMES]);
       fxSel.addEventListener('change', () => buildStudio());
       row(L('Hạt bay'), fxSel).title = L('Hạt bay ra từ chữ khi được hát tới');
       if ((look.particles || 'none') !== 'none') {
-        row(L('Lượng hạt'), range('fxAmount', 25, 250));
-        row(L('Cỡ hạt'), range('fxSize', 40, 250));
+        // Mức sets how many, how big and how far in one go; the fine
+        // controls wait behind "Nâng cao".
+        const LEVELS = { low: { fxAmount: 50, fxSize: 85, fxDist: 80 }, mid: { fxAmount: 100, fxSize: 100, fxDist: 100 }, high: { fxAmount: 180, fxSize: 125, fxDist: 140 } };
+        const lv = Object.keys(LEVELS).find((k) => Object.entries(LEVELS[k]).every(([key, v]) => look[key] === v)) || '';
+        const lvSeg = el('div', 'seg');
+        for (const [k, t] of [['low', L('Nhẹ')], ['mid', L('Vừa')], ['high', L('Nhiều')]]) {
+          const b = el('button', k === lv ? 'on' : '', t);
+          b.addEventListener('click', () => {
+            editLook(LEVELS[k], true);
+            buildStudio();
+          });
+          lvSeg.append(b);
+        }
+        const more = toggle(fxMore, L('Nâng cao'), (on) => {
+          fxMore = on;
+          buildStudio();
+        });
+        row(L('Mức'), lvSeg, more).title = L('Lượng hạt, cỡ hạt và độ bay xa cùng lúc');
         // Hướng bay: leaves blown off to the right, snow drifting left…
-        const dirSel = pick('fxDir', BYL.particles.DIR_NAMES);
-        dirSel.disabled = look.particles === 'firework';
-        row(L('Hướng bay'), dirSel).title = L('Hạt bay theo hướng nào: tự nhiên (hoa rơi, tim bay lên…), chéo, ngang, lên, xuống hay toả ra');
-        row(L('Độ toả'), range('fxSpread', 0, 180, '°')).title = L('Hạt bay chụm theo một hướng hay toả rộng ra hai bên');
-        row(L('Bay xa'), range('fxDist', 50, 300));
-        row(L('Ngẫu nhiên'), range('fxRandom', 0, 100)).title = L('Các hạt to nhỏ, nhanh chậm, gần xa khác nhau bao nhiêu');
+        // (fireworks burst every way: no direction, no spread).
+        const burst = look.particles === 'firework';
+        if (!burst)
+          row(L('Hướng bay'), pick('fxDir', BYL.particles.DIR_NAMES)).title = L('Hạt bay theo hướng nào: tự nhiên (hoa rơi, tim bay lên…), chéo, ngang, lên, xuống hay toả ra');
+        if (fxMore) {
+          row(L('Lượng hạt'), range('fxAmount', 25, 250));
+          row(L('Cỡ hạt'), range('fxSize', 40, 250));
+          if (!burst) row(L('Độ rộng'), range('fxSpread', 0, 180, '°')).title = L('Hạt bay chụm theo một hướng hay toả rộng ra hai bên');
+          row(L('Bay xa'), range('fxDist', 50, 300));
+          row(L('Đa dạng'), range('fxRandom', 0, 100)).title = L('Các hạt to nhỏ, nhanh chậm, gần xa khác nhau bao nhiêu');
+        }
       }
       // Chuyển theo: each letter, each word, or the whole line at once.
       if ((look.motion || 'none') !== 'none' || (look.particles || 'none') !== 'none')
-        row(L('Chuyển theo'), seg('unit', [['char', L('Chữ cái')], ['word', L('Từng chữ')], ['line', L('Cả dòng')]])).title = L(
+        row(L('Chuyển theo'), seg('unit', [['char', L('Từng ký tự')], ['word', L('Từng từ')], ['line', L('Cả câu')]])).title = L(
           'Chuyển động và hạt bay theo từng chữ cái, từng chữ hay cả dòng cùng lúc'
         );
     }
 
-    section(L('Màu'), ['text', 'textGrad', 'dim', 'sung', 'sung2', 'mark', 'stroke', 'sstroke', 'strokeW', 'edge', 'shadow', 'glow']);
+    section(L('Màu'), ['text', 'textGrad', 'dim', 'sung', 'sung2', 'mark', 'stroke', 'sstroke', 'strokeW', 'edge', 'shadow', 'halo', 'glow']);
     row(L('Chưa hát'), color('text', L('Màu chữ chưa hát')), flag('textGrad', L('Ánh bạc')));
     // 0 leaves only the outline: hollow words that fill in as they are sung.
     row(L('Độ rõ'), range('dim', 0, 100)).title = L('Độ rõ của chữ chưa hát (0: chỉ còn viền)');
@@ -1630,7 +1670,7 @@ BYL.ui = (() => {
       }),
       edge
     );
-    row(L('Bóng'), flag('shadow', L('Đổ bóng')), flag('glow', L('Phát sáng')));
+    row(L('Bóng'), flag('shadow', L('Đổ bóng')), flag('halo', L('Quầng tối')), flag('glow', L('Phát sáng')));
 
     section(L('Nền'), ['shape', 'bg', 'bgAlpha', ...PAD_KEYS]);
     // A new shape starts from its own padding.
@@ -2774,7 +2814,14 @@ BYL.ui = (() => {
       }
       for (const R of renderers()) buildLines(R, pos);
     }
-    for (const R of renderers()) drawLines(R, pos);
+    for (const R of renderers()) {
+      drawLines(R, pos);
+      // Lead-in: the next line comes in ~.4s before it is sung, where it is
+      // already shown (not in Một dòng, which hides it).
+      const n = R.nextEl;
+      if (n && R.nextAt - v.currentTime < 0.4 && !n.classList.contains('in') && R.host.hasAttribute('data-entry') && R.host.dataset.layout !== 'single')
+        n.classList.add('in');
+    }
   }
 
   // ---------- second language ----------
@@ -3339,11 +3386,16 @@ BYL.ui = (() => {
   // Letters as the eye sees them (a base letter and its marks together).
   const graphemer = 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
   const letters = (s) => (graphemer ? Array.from(graphemer.segment(s), (x) => x.segment) : Array.from(s));
+  // A line's language from its script, so the browser picks Japanese,
+  // Chinese or Korean glyphs and fonts (Han alone reads as Chinese).
+  const scriptLang = (s) => (/[\u3040-\u30ff]/.test(s) ? 'ja' : /[\uac00-\ud7af\u1100-\u11ff]/.test(s) ? 'ko' : /[\u3400-\u9fff]/.test(s) ? 'zh' : '');
 
   function wordLine(R, text, cls, track) {
     // Caption speaker marks (">>") never belong on screen, whatever the source.
     text = String(text).replace(/(^|\s)(>>+|&gt;&gt;|»)(?=\s|$)/g, ' ').trim() || '♪';
     const line = el('div', 'l ' + cls);
+    const lang = scriptLang(text);
+    if (lang) line.lang = lang;
     const words = text.split(/(\s+)/).filter(Boolean);
     const br = R.host.dataset.layout === 'single' && !R.pip ? -1 : splitAt(words);
     const len = words.join('').length;
@@ -3355,7 +3407,9 @@ BYL.ui = (() => {
     // character becomes a letter).
     // Chuyển theo (unit): letters, words, or the whole line move as one.
     const ds = R.host.dataset;
-    const moves = track && ((ds.motion && ds.motion !== 'none') || (ds.fx && ds.fx !== 'none'));
+    // The line coming next is split too when lines come in with a motion:
+    // it comes in a little before it is sung (lead-in).
+    const moves = track ? (ds.motion && ds.motion !== 'none') || (ds.fx && ds.fx !== 'none') : cls === 'next' && R.host.hasAttribute('data-entry');
     const unit = moves ? ds.unit || 'char' : '';
     const split = unit === 'char';
     let n = 0;
@@ -3376,15 +3430,18 @@ BYL.ui = (() => {
           const c = el('span', 'w c');
           c.dataset.t = g;
           c.style.setProperty('--i', n++);
-          const f = el('span', 'f', g);
-          f.dataset.t = g;
-          f.setAttribute('aria-hidden', 'true');
-          c.append(el('span', 'b', g), f);
+          c.append(el('span', 'b', g));
+          if (track) {
+            const f = el('span', 'f', g);
+            f.dataset.t = g;
+            f.setAttribute('aria-hidden', 'true');
+            c.append(f);
+          }
           word.chars.push({ span: c, start: at, end: at + g.length, p: -1 });
           at += g.length;
           wd.append(c);
         }
-        R.words.push(word);
+        if (track) R.words.push(word);
         total += w.length;
         line.append(wd);
         return;
@@ -3404,6 +3461,7 @@ BYL.ui = (() => {
       line.append(span);
     });
     if (track) R.total = total;
+    line.style.setProperty('--n', Math.max(1, n));
     // Cả dòng: one box round the words moves; each word still wipes.
     if (track) R.lineBox = null;
     if (unit === 'line') {
@@ -3411,7 +3469,7 @@ BYL.ui = (() => {
       box.style.setProperty('--i', 0);
       box.append(...line.childNodes);
       line.append(box);
-      R.lineBox = box;
+      if (track) R.lineBox = box;
     }
     return line;
   }
@@ -3424,6 +3482,10 @@ BYL.ui = (() => {
     R.words = [];
     R.lineBox = null;
     R.total = 0;
+    // Lead-in: the line that came in early as the next one doesn't come in
+    // again when its turn comes.
+    const early = R.nextEl?.classList.contains('in') ? R.nextI : -1;
+    R.nextEl = null;
     if (!c) return;
     const idx = singable(c.lines);
     if (pos.i < 0) {
@@ -3440,7 +3502,7 @@ BYL.ui = (() => {
     // Staggered karaoke alternates which side the sung line sits on.
     ov.classList.toggle('flip', k % 2 === 1);
     if (prev) ov.append(wordLine(R, prev.text, 'prev', false));
-    ov.append(wordLine(R, curLine.section || !curLine.text ? '♪' : curLine.text, 'cur', true));
+    ov.append(wordLine(R, curLine.section || !curLine.text ? '♪' : curLine.text, early === pos.i ? 'cur' : 'cur in', true));
     const tr = transFor(pos.i);
     if (tr) {
       const line = wordLine(R, tr, 'tr', false);
@@ -3448,7 +3510,12 @@ BYL.ui = (() => {
       line.style.fontSize = `calc(var(--trs, .7em) * ${parseFloat(line.style.fontSize) || 1})`;
       ov.append(line);
     }
-    if (next) ov.append(wordLine(R, next.text, 'next', false));
+    if (next) {
+      R.nextEl = wordLine(R, next.text, 'next', false);
+      R.nextI = idx[k + 1];
+      R.nextAt = c.synced ? effT(next.t) : Infinity;
+      ov.append(R.nextEl);
+    }
   }
 
   // With per-word times (enhanced LRC, auto captions) each word lights up
@@ -3484,7 +3551,8 @@ BYL.ui = (() => {
         const p = Math.round(Math.max(0, Math.min(1, (lit - w.start) / (w.end - w.start))) * 50) * 2;
         // Hạt bay: the voice just reached this letter (one already sung when
         // the line was built gets none).
-        if (fx && fx !== 'none' && p > 0 && w.p <= 0 && !(w.p < 0 && p === 100)) fresh.push([w.span, w === units[units.length - 1], !word.chars]);
+        if (fx && fx !== 'none' && p > 0 && w.p <= 0 && !(w.p < 0 && p === 100))
+          fresh.push([w.span, w === units[units.length - 1], !word.chars, word === R.words[R.words.length - 1] && w === units[units.length - 1]]);
         if (p !== w.p) {
           w.p = p;
           // Fully sung: open the clip past the right edge so the outline isn't cut.
@@ -3499,10 +3567,10 @@ BYL.ui = (() => {
       const step = Math.ceil(fresh.length / 6);
       const ds = R.host.dataset;
       for (let i = 0; i < fresh.length; i += step) {
-        const [span, end, word] = fresh[i];
+        const [span, end, word, lineEnd] = fresh[i];
         BYL.particles.spawn(R, span, fx, {
           amount: Number(ds.fxn), dist: Number(ds.fxdist), dir: ds.fxdir, size: Number(ds.fxsize), spread: Number(ds.fxspread), rand: Number(ds.fxrand),
-          end: end || step > 1, word,
+          end: end || step > 1, word, lineEnd,
         });
       }
     }
