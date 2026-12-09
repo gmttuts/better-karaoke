@@ -1441,7 +1441,9 @@ BYL.ui = (() => {
       bg: chance(0.8) ? '#000000' : hsl(hue, 0.5, 0.12),
       bgAlpha: int(45, 80),
       ...Object.fromEntries(PAD_KEYS.map((k) => [k, undefined])),
-      layout: any(['stagger', 'center2', 'center2', 'three', 'single']),
+      layout: any(['stagger', 'center2', 'center2', 'three', 'scroll', 'single']),
+      beat: chance(0.15),
+      trStyle: any(['same', 'soft', 'italic']),
       nextScale: int(55, 100),
       margin: int(6, 16),
     };
@@ -1573,7 +1575,7 @@ BYL.ui = (() => {
     // soft edge with a white glint (KTV).
     if (look.wipe !== 'line') row(L('Mép chạy'), seg('wedge', [['hard', L('Sắc')], ['soft', L('Mềm')], ['shine', L('Vệt sáng')]])).title = L('Mép màu chạy qua chữ: cắt sắc, mềm, hay mềm có vệt sáng như máy KTV');
 
-    section(L('Chuyển động'), ['motion', 'unit', 'particles', 'fxAmount', 'fxSize', 'fxDir', 'fxSpread', 'fxDist', 'fxRandom', 'exit', 'soon', 'hold']);
+    section(L('Chuyển động'), ['motion', 'unit', 'particles', 'fxAmount', 'fxSize', 'fxDir', 'fxSpread', 'fxDist', 'fxRandom', 'exit', 'soon', 'hold', 'beat']);
     {
       const s = el('select');
       const none = el('option', '', L('Không'));
@@ -1639,7 +1641,7 @@ BYL.ui = (() => {
       row(L('Khi hết dòng'), pick('exit', BYL.look.EXITS)).title = L('Dòng vừa hát xong rời đi thế nào');
       // Nhấn nhá, after anime karaoke: the next word lights up just before
       // it is sung; a long held note trembles (songs timed word by word).
-      row(L('Nhấn nhá'), flag('soon', L('Sáng trước')), flag('hold', L('Rung khi ngân'))).title = L(
+      row(L('Nhấn nhá'), flag('soon', L('Sáng trước')), flag('hold', L('Rung khi ngân')), flag('beat', L('Nhấn từ đầu dòng'))).title = L(
         'Sáng trước: chữ sắp hát sáng lên một chút trước. Rung khi ngân: chữ ngân dài rung nhẹ (bài có thời gian từng chữ)'
       );
     }
@@ -1708,8 +1710,12 @@ BYL.ui = (() => {
       row(L('Lề trong'), pads);
     }
 
-    section(L('Bố cục'), ['layout', 'nextScale', 'margin']);
-    row(L('Số dòng'), pick('layout', [['stagger', L('So le 2 dòng')], ['center2', L('Dòng hát + dòng kế')], ['three', L('3 dòng')], ['single', L('Một dòng')]]));
+    section(L('Bố cục'), ['layout', 'trStyle', 'trPos', 'singers', 'nextScale', 'margin']);
+    row(L('Số dòng'), pick('layout', [['stagger', L('So le 2 dòng')], ['center2', L('Dòng hát + dòng kế')], ['three', L('3 dòng')], ['scroll', L('Cuộn 3 dòng')], ['single', L('Một dòng')], ['vertical', L('Chữ dọc (Nhật, Trung)')]]));
+    row(L('Dòng dịch'), seg('trStyle', [['same', L('Như lời')], ['soft', L('Nhẹ')], ['italic', L('Nghiêng')]]), seg('trPos', [['below', L('Dưới')], ['above', L('Trên')]])).title = L(
+      'Dòng dịch hoặc phiên âm: kiểu chữ riêng cho đỡ rối mắt, nằm dưới hay trên lời hát'
+    );
+    row(L('Ca sĩ'), flag('singers', L('Màu theo ca sĩ'))).title = L('Dòng có ghi tên ca sĩ, ví dụ (Jennie), [女], M:, Nữ:, đổi sang màu riêng của người đó');
     row(L('Dòng phụ'), range('nextScale', 40, 100));
     row(L('Cách mép'), range('margin', 2, 40));
 
@@ -3443,6 +3449,11 @@ BYL.ui = (() => {
           const c = el('span', 'w c');
           c.dataset.t = g;
           c.style.setProperty('--i', n++);
+          if (ds.motion === 'gather') {
+            c.style.setProperty('--sx', (Math.random() * 1.6 - 0.8).toFixed(2) + 'em');
+            c.style.setProperty('--sy', (Math.random() * 1.6 - 0.8).toFixed(2) + 'em');
+            c.style.setProperty('--sr', Math.round(Math.random() * 120 - 60) + 'deg');
+          }
           c.append(el('span', 'b', g));
           if (track) {
             const f = el('span', 'f', g);
@@ -3494,7 +3505,11 @@ BYL.ui = (() => {
     // Khi hết dòng: the line just sung leaves where it stood (only when the
     // song moves on to the next line, not on a jump).
     const old = ov.querySelector('.l.cur');
-    if (old && pos.i >= 0 && pos.i === R.nextI && R.host.dataset.exit !== 'none') leave(R, old);
+    const onward = old && pos.i >= 0 && pos.i === R.nextI;
+    const scroll = R.host.dataset.layout === 'scroll';
+    // Cuộn: where the line just sung stood, to slide the list up from there.
+    const oldTop = onward && scroll ? old.getBoundingClientRect().top : null;
+    if (onward && !scroll && R.host.dataset.exit !== 'none') leave(R, old);
     ov.replaceChildren();
     R.soon = R.hold = null;
     R.words = [];
@@ -3520,7 +3535,14 @@ BYL.ui = (() => {
     // Staggered karaoke alternates which side the sung line sits on.
     ov.classList.toggle('flip', k % 2 === 1);
     if (prev) ov.append(wordLine(R, prev.text, 'prev', false));
-    ov.append(wordLine(R, curLine.section || !curLine.text ? '♪' : curLine.text, early === pos.i ? 'cur' : 'cur in', true));
+    const curEl = wordLine(R, curLine.section || !curLine.text ? '♪' : curLine.text, early === pos.i ? 'cur' : 'cur in', true);
+    // Màu ca sĩ: a duet or a group line takes its singer's colour.
+    const who = currentLook().singers !== false ? singerColor(c, pos.i) : '';
+    if (who) {
+      curEl.style.setProperty('--sung', who);
+      curEl.style.setProperty('--sung2', who);
+    }
+    ov.append(curEl);
     const tr = transFor(pos.i);
     if (tr) {
       const line = wordLine(R, tr, 'tr', false);
@@ -3534,6 +3556,53 @@ BYL.ui = (() => {
       R.nextAt = c.synced ? effT(next.t) : Infinity;
       ov.append(R.nextEl);
     }
+    if (oldTop !== null) {
+      const now = ov.querySelector('.l.prev');
+      const dy = now ? oldTop - now.getBoundingClientRect().top : 0;
+      if (dy) {
+        ov.style.setProperty('--dy', dy + 'px');
+        ov.classList.remove('slide');
+        void ov.offsetWidth;
+        ov.classList.add('slide');
+      }
+    }
+  }
+
+  // Màu ca sĩ: a line starting "(Jennie)", "[女]", "M:", "Nữ:" … sets the
+  // singer for it and the lines after it, until another mark, a blank line
+  // or a section. Men blue, women pink, together green (as on KTV); a named
+  // singer gets a colour of their own.
+  const SINGER = /^\s*(?:\(([^()]{1,24})\)|\[([^\[\]]{1,24})\]|([^\s:：()\[\]]{1,14})\s*[:：])\s*\S/;
+  const SINGER_COLORS = { m: '#4da3ff', f: '#ff6fb1', d: '#5be08a' };
+  const SINGER_ALIASES = { m: /^(m|male|man|men|nam|男|男声|男聲)$/i, f: /^(f|female|woman|women|nữ|女|女声|女聲)$/i, d: /^(d|duet|both|all|together|cả hai|tất cả|合|合唱|全员|全員)$/i };
+  const ADLIB = /^(o+h+|o+|u+h+|a+h+|e+h+|y+e+a+h*|yeah+|hey+|ha+|la+|na+|woo+|whoa+|wo+|mm+|hm+|yo|baby|uh huh|ooh la la|x\d|\d+x)[\s!,.~-]*$/i;
+  const PALETTE = ['#ff6b6b', '#ffd93d', '#6bcbff', '#c38bff', '#5be08a', '#ff9f43', '#ff6fb1', '#4da3ff'];
+  function singerColor(c, i) {
+    if (c.singerOf?.n !== c.lines.length) {
+      const map = [];
+      const named = new Map();
+      let cur = '';
+      for (const line of c.lines) {
+        const t = line.text || '';
+        if (line.section || !t.trim()) cur = '';
+        const m = !line.section && t.match(SINGER);
+        if (m) {
+          const name = (m[1] || m[2] || m[3]).trim();
+          const kind = Object.keys(SINGER_ALIASES).find((k) => SINGER_ALIASES[k].test(name));
+          if (kind) cur = SINGER_COLORS[kind];
+          // Not a section name, a number or an ad-lib like (Oh) (Yeah).
+          else if (!/^\d/.test(name) && name.split(/\s+/).length <= 3 && !/^(intro|outro|verse|chorus|bridge|hook|rap|pre|post|điệp khúc|副歌|サビ)/i.test(name) && !ADLIB.test(name)) {
+            if (!named.has(name)) named.set(name, PALETTE[named.size % PALETTE.length]);
+            cur = named.get(name);
+          }
+        }
+        map.push(cur);
+      }
+      // Marks on one or two lines only: not a duet, just text in brackets.
+      const marked = map.filter(Boolean).length;
+      c.singerOf = { n: c.lines.length, map: marked >= 2 ? map : [] };
+    }
+    return c.singerOf.map[i] || '';
   }
 
   function leave(R, old) {
