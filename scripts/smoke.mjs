@@ -139,14 +139,14 @@ try {
     window.scrollTo(0, 0); // the lyrics over the video, not floating
     vid.play();
     await new Promise((r) => setTimeout(r, 300));
-    const exSel = [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=rise]'));
+    const exSel = [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=zoom]'));
     exSel.value = 'fade';
     exSel.dispatchEvent(new Event('change'));
     if (vid.paused) vid.play();
     let petals = 0;
     let leaving = 0;
     const host = document.getElementById('byl-overlay-host');
-    // Khi hết dòng: the line just sung leaves (moving styles: Mờ dần).
+    // Chuyển câu (Mờ dần): the lines just shown leave as the next come in.
     const seen = new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => n.classList?.contains('out') && leaving++)));
     seen.observe(ovr, { childList: true });
     for (let i = 0; i < 40 && (!petals || !leaving); i++) {
@@ -177,7 +177,7 @@ try {
   check('Tua video không đóng bảng Kiểu chữ', r?.keptOpen === true, String(r?.keptOpen));
   check('Chuyển theo từng chữ / cả dòng', r?.byWord > 1 && r?.byLine === 1, JSON.stringify({ byWord: r?.byWord, byLine: r?.byLine }));
   check('Hạt bay ra từ chữ đang hát', r?.petals > 0, 'petals ' + r?.petals);
-  check('Dòng hát xong rời đi (Mờ dần)', r?.leaving > 0, 'out ' + r?.leaving);
+  check('Chuyển câu: khối cũ rời đi (Mờ dần)', r?.leaving > 0, 'out ' + r?.leaving);
   check('Tự tăng tương phản trên nền sáng', r?.bright === true, String(r?.bright));
   check('Chuyển động tách lời trên video thành chữ cái', r?.motion === 'pop' && r?.letters > 0, JSON.stringify({ motion: r?.motion, letters: r?.letters }));
   check('Mở 🎨 hiện lời trên video', r?.overlay);

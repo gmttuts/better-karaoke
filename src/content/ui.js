@@ -1424,7 +1424,7 @@ BYL.ui = (() => {
       glow: chance(0.2),
       halo: chance(0.5),
       wedge: any(['soft', 'soft', 'shine', 'hard']),
-      exit: any(['none', 'fade', 'fade', 'rise', 'wipe', 'dust']),
+      swap: any(['none', 'none', 'fade', 'up', 'left', 'zoom', 'blur', 'flip', 'wipe', 'dust']),
       soon: chance(0.5),
       hold: chance(0.5),
       edge: '',
@@ -1575,7 +1575,7 @@ BYL.ui = (() => {
     // soft edge with a white glint (KTV).
     if (look.wipe !== 'line') row(L('Mép chạy'), seg('wedge', [['hard', L('Sắc')], ['soft', L('Mềm')], ['shine', L('Vệt sáng')]])).title = L('Mép màu chạy qua chữ: cắt sắc, mềm, hay mềm có vệt sáng như máy KTV');
 
-    section(L('Chuyển động'), ['motion', 'unit', 'particles', 'fxAmount', 'fxSize', 'fxDir', 'fxSpread', 'fxDist', 'fxRandom', 'exit', 'soon', 'hold', 'beat']);
+    section(L('Chuyển động'), ['motion', 'unit', 'particles', 'fxAmount', 'fxSize', 'fxDir', 'fxSpread', 'fxDist', 'fxRandom', 'swap', 'soon', 'hold', 'beat']);
     {
       const s = el('select');
       const none = el('option', '', L('Không'));
@@ -1638,7 +1638,7 @@ BYL.ui = (() => {
         row(L('Chuyển theo'), seg('unit', [['char', L('Từng ký tự')], ['word', L('Từng từ')], ['line', L('Cả câu')]])).title = L(
           'Chuyển động và hạt bay theo từng chữ cái, từng chữ hay cả dòng cùng lúc'
         );
-      row(L('Khi hết dòng'), pick('exit', BYL.look.EXITS)).title = L('Dòng vừa hát xong rời đi thế nào');
+      row(L('Chuyển câu'), pick('swap', BYL.look.SWAPS)).title = L('Hiệu ứng khi đổi sang câu mới: thay ngay như karaoke thường, hay câu cũ rời đi rồi câu mới vào');
       // Nhấn nhá, after anime karaoke: the next word lights up just before
       // it is sung; a long held note trembles (songs timed word by word).
       row(L('Nhấn nhá'), flag('soon', L('Sáng trước')), flag('hold', L('Rung khi ngân')), flag('beat', L('Nhấn từ đầu dòng'))).title = L(
@@ -2902,14 +2902,7 @@ BYL.ui = (() => {
       }
       for (const R of renderers()) buildLines(R, pos);
     }
-    for (const R of renderers()) {
-      drawLines(R, pos);
-      // Lead-in: the next line comes in ~.4s before it is sung, where it is
-      // already shown (not in Một dòng, which hides it).
-      const n = R.nextEl;
-      if (n && R.nextAt - v.currentTime < 0.4 && !n.classList.contains('in') && R.host.hasAttribute('data-entry') && R.host.dataset.layout !== 'single')
-        n.classList.add('in');
-    }
+    for (const R of renderers()) drawLines(R, pos);
   }
 
   // ---------- second language ----------
@@ -3495,9 +3488,7 @@ BYL.ui = (() => {
     // character becomes a letter).
     // Chuyển theo (unit): letters, words, or the whole line move as one.
     const ds = R.host.dataset;
-    // The line coming next is split too when lines come in with a motion:
-    // it comes in a little before it is sung (lead-in).
-    const moves = track ? (ds.motion && ds.motion !== 'none') || (ds.fx && ds.fx !== 'none') : cls === 'next' && R.host.hasAttribute('data-entry');
+    const moves = track && ((ds.motion && ds.motion !== 'none') || (ds.fx && ds.fx !== 'none'));
     const unit = moves ? ds.unit || 'char' : '';
     const split = unit === 'char';
     let n = 0;
@@ -3571,23 +3562,22 @@ BYL.ui = (() => {
     if (R === O && !ensureOverlay()) return;
     const c = state.current;
     const ov = R.ov;
-    // Khi hết dòng: the line just sung leaves where it stood (only when the
-    // song moves on to the next line, not on a jump).
+    // Only when the song moves on to the next line, not on a jump.
     const old = ov.querySelector('.l.cur');
     const onward = old && pos.i >= 0 && pos.i === R.nextI;
     const scroll = R.host.dataset.layout === 'scroll';
     // Cuộn: where the line just sung stood, to slide the list up from there.
     const oldTop = onward && scroll ? old.getBoundingClientRect().top : null;
-    if (onward && !scroll && R.host.dataset.exit !== 'none') leave(R, old);
+    // Chuyển câu: the block just shown leaves while the new one comes in.
+    const swap = onward && !scroll && R.host.dataset.swap !== 'none' && !still.matches;
+    R.nextI = -1;
+    if (swap) swapOut(R);
+    ov.classList.remove('sw');
     ov.replaceChildren();
     R.soon = R.hold = null;
     R.words = [];
     R.lineBox = null;
     R.total = 0;
-    // Lead-in: the line that came in early as the next one doesn't come in
-    // again when its turn comes.
-    const early = R.nextEl?.classList.contains('in') ? R.nextI : -1;
-    R.nextEl = null;
     if (!c) return;
     const idx = singable(c.lines);
     if (pos.i < 0) {
@@ -3604,7 +3594,7 @@ BYL.ui = (() => {
     // Staggered karaoke alternates which side the sung line sits on.
     ov.classList.toggle('flip', k % 2 === 1);
     if (prev) ov.append(wordLine(R, prev.text, 'prev', false));
-    const curEl = wordLine(R, curLine.section || !curLine.text ? '♪' : curLine.text, early === pos.i ? 'cur' : 'cur in', true);
+    const curEl = wordLine(R, curLine.section || !curLine.text ? '♪' : curLine.text, 'cur in', true);
     const ch = chorusOf(c);
     curEl.classList.toggle('ch', ch.has(pos.i));
     R.calm = R.host.hasAttribute('data-chorus') && !ch.has(pos.i);
@@ -3623,11 +3613,14 @@ BYL.ui = (() => {
       ov.append(line);
     }
     if (next) {
-      R.nextEl = wordLine(R, next.text, 'next', false);
-      R.nextEl.classList.toggle('ch', ch.has(idx[k + 1]));
+      const nextEl = wordLine(R, next.text, 'next', false);
+      nextEl.classList.toggle('ch', ch.has(idx[k + 1]));
       R.nextI = idx[k + 1];
-      R.nextAt = c.synced ? effT(next.t) : Infinity;
-      ov.append(R.nextEl);
+      ov.append(nextEl);
+    }
+    if (swap) {
+      void ov.offsetWidth;
+      ov.classList.add('sw');
     }
     if (oldTop !== null) {
       const now = ov.querySelector('.l.prev');
@@ -3706,18 +3699,18 @@ BYL.ui = (() => {
     return c.singerOf.map[i] || '';
   }
 
-  function leave(R, old) {
-    if (still.matches) return;
-    const kind = R.host.dataset.exit;
+  function swapOut(R) {
+    const kind = R.host.dataset.swap;
     const hb = R.host.getBoundingClientRect();
-    const ob = old.getBoundingClientRect();
+    const ob = R.ov.getBoundingClientRect();
     if (!ob.width) return;
-    const out = old.cloneNode(true);
-    out.className = 'l out ' + kind;
+    R.host.shadowRoot.querySelectorAll('.ov.out').forEach((n) => n.remove());
+    const out = R.ov.cloneNode(true);
+    out.classList.remove('sw', 'slide');
+    out.classList.add('out');
     out.style.left = ob.left - hb.left + 'px';
     out.style.top = ob.top - hb.top + 'px';
     out.style.width = ob.width + 'px';
-    out.style.fontSize = getComputedStyle(old).fontSize;
     R.host.shadowRoot.append(out);
     // Tan thành bụi: each word blows away as dust.
     if (kind === 'dust') {

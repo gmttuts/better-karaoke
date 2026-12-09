@@ -35,7 +35,7 @@ BYL.look = (() => {
     edge: '', // a second outline outside the first, like anime karaoke
     halo: false, // quầng tối: a soft dark glow round the words, for bright videos
     wedge: 'soft', // mép chạy: the wipe's edge, hard, soft, or soft with a glint
-    exit: 'none', // khi hết dòng: how a sung line leaves (EXITS)
+    swap: 'none', // chuyển câu: how the lyrics change to the next line (SWAPS)
     soon: false, // sáng trước: the next word lights up a moment before it is sung
     hold: false, // rung khi ngân: a long held word trembles (per-word timing)
     beat: false, // nhấn từ đầu: the first word of a line big and heavy (文字PV)
@@ -74,9 +74,12 @@ BYL.look = (() => {
   const MONO_FONT = 'ui-monospace, Menlo, Consolas, monospace';
   // The moving styles share a clean base: plain white words, a dark outline
   // and a soft dark halo, readable on bright videos too.
-  const MOVING = { textGrad: false, stroke: '#14101c', sstroke: '#14101c', strokeW: 13, halo: true, exit: 'fade', soon: true, hold: true, layout: 'center2', nextScale: 70, scale: 110, margin: 12 };
-  // Khi hết dòng: the sung line leaves instead of vanishing.
-  const EXITS = [['none', 'Biến mất'], ['fade', 'Mờ dần'], ['rise', 'Bay lên'], ['wipe', 'Quét đi'], ['dust', 'Tan thành bụi']];
+  const MOVING = { textGrad: false, stroke: '#14101c', sstroke: '#14101c', strokeW: 13, halo: true, soon: true, hold: true, layout: 'center2', nextScale: 70, scale: 110, margin: 12 };
+  // Chuyển câu: the lines on screen change all at once (Tức thì, as karaoke
+  // always has), or the old block leaves while the new one comes in, each
+  // its own way so they never sit on top of each other.
+  const SWAPS = [['none', 'Tức thì'], ['fade', 'Mờ dần'], ['up', 'Đẩy lên'], ['left', 'Trượt ngang'], ['zoom', 'Phóng to'], ['blur', 'Nhòe'], ['flip', 'Lật'],
+    ['wipe', 'Quét đi'], ['dust', 'Tan thành bụi']];
   // Chữ thường trắng viền đen; chữ đã hát đổi màu và đổi viền sang trắng, bóng
   // đổ tối phía dưới giữ chữ đọc được trên mọi nền.
   BYL.LOOKS = {
@@ -136,22 +139,22 @@ BYL.look = (() => {
     sparkle: { get name() { return L('Lấp lánh'); }, look: { ...MOVING, sung: '#ffd84d', motion: 'sparkle' } },
     reveal: { get name() { return L('Hiện theo giọng'); }, look: { ...MOVING, sung: '#ffe066', nextScale: 65, motion: 'reveal' } },
     type: { get name() { return L('Đánh máy'); }, look: { ...MOVING, font: MONO_FONT, weight: 700, sung: '#7dffb0', motion: 'type', wedge: 'hard' } },
-    mist: { get name() { return L('Sương'); }, look: { ...MOVING, dim: 92, sung: '#7cc8ff', motion: 'mist', exit: 'rise' } },
+    mist: { get name() { return L('Sương'); }, look: { ...MOVING, dim: 92, sung: '#7cc8ff', motion: 'mist' } },
     drop: { get name() { return L('Rơi'); }, look: { ...MOVING, sung: '#ffe066', motion: 'drop' } },
     flip: { get name() { return L('Lật'); }, look: { ...MOVING, sung: '#ff9e5e', motion: 'flip' } },
     stretch: { get name() { return L('Kéo giãn'); }, look: { ...MOVING, sung: '#9effc6', motion: 'stretch' } },
     bounce: { get name() { return L('Douyin'); }, look: { ...MOVING, weight: 900, stroke: '#000000', sstroke: '#000000', strokeW: 18, sung: '#ffe600', motion: 'bounce', unit: 'word' } },
-    glitch: { get name() { return L('Nhiễu'); }, look: { ...MOVING, weight: 900, sung: '#00f0ff', motion: 'glitch', wedge: 'hard', exit: 'wipe' } },
+    glitch: { get name() { return L('Nhiễu'); }, look: { ...MOVING, weight: 900, sung: '#00f0ff', motion: 'glitch', wedge: 'hard' } },
     float: {
       get name() { return L('Mộng'); },
-      look: { ...MOVING, font: SERIF_FONT, weight: 600, text: '#fff0d7', dim: 95, tracking: 4, sung: '#ffc44d', sung2: '#e9853a', stroke: '#2a1a08', sstroke: '#2a1a08', strokeW: 11, scale: 100, motion: 'float', exit: 'rise' },
+      look: { ...MOVING, font: SERIF_FONT, weight: 600, text: '#fff0d7', dim: 95, tracking: 4, sung: '#ffc44d', sung2: '#e9853a', stroke: '#2a1a08', sstroke: '#2a1a08', strokeW: 11, scale: 100, motion: 'float' },
     },
     // Hạt bay (fx.js)
     // 古风: brush letters, cinnabar ink, lines that spread in like ink.
-    gufeng: { get name() { return L('Cổ phong'); }, look: { ...MOVING, font: BRUSH_FONT, weight: 400, text: '#f6ecd6', sung: '#ff5a45', stroke: '#2a1408', sstroke: '#2a1408', strokeW: 7, tracking: 6, scale: 120, motion: 'ink', exit: 'fade' } },
+    gufeng: { get name() { return L('Cổ phong'); }, look: { ...MOVING, font: BRUSH_FONT, weight: 400, text: '#f6ecd6', sung: '#ff5a45', stroke: '#2a1408', sstroke: '#2a1408', strokeW: 7, tracking: 6, scale: 120, motion: 'ink', } },
     cover: { get name() { return L('Che lộ'); }, look: { ...MOVING, weight: 900, sung: '#ff3d6e', motion: 'cover', beat: true } },
-    flash: { get name() { return L('Chớp sáng'); }, look: { ...MOVING, weight: 900, sung: '#ffe14d', motion: 'flash', exit: 'wipe' } },
-    gather: { get name() { return L('Tụ lại'); }, look: { ...MOVING, sung: '#7dffe1', motion: 'gather', exit: 'dust' } },
+    flash: { get name() { return L('Chớp sáng'); }, look: { ...MOVING, weight: 900, sung: '#ffe14d', motion: 'flash' } },
+    gather: { get name() { return L('Tụ lại'); }, look: { ...MOVING, sung: '#7dffe1', motion: 'gather' } },
     sakura: { get name() { return L('Hoa anh đào'); }, look: { ...MOVING, sung: '#ffb3cc', particles: 'petal', fxDir: 'downRight', fxDist: 170 } },
     feather: { get name() { return L('Lông vũ'); }, look: { ...MOVING, font: SERIF_FONT, weight: 700, tracking: 3, sung: '#9fc2ff', particles: 'feather', fxAmount: 80 } },
     hearts: { get name() { return L('Trái tim'); }, look: { ...MOVING, sung: '#ff5c8a', motion: 'pop', particles: 'heart' } },
@@ -162,7 +165,7 @@ BYL.look = (() => {
     notes: { get name() { return L('Nốt nhạc'); }, look: { ...MOVING, sung: '#b69cff', motion: 'wave', particles: 'note' } },
     stardust: { get name() { return L('Sao rơi'); }, look: { ...MOVING, sung: '#ffd84d', particles: 'stardust' } },
     fireworks: { get name() { return L('Pháo hoa'); }, look: { ...MOVING, weight: 900, sung: '#ff6b6b', sung2: '#ffd93d', particles: 'firework' } },
-    wind: { get name() { return L('Tan theo gió'); }, look: { ...MOVING, sung: '#7fe3ff', particles: 'dust', exit: 'dust' } },
+    wind: { get name() { return L('Tan theo gió'); }, look: { ...MOVING, sung: '#7fe3ff', particles: 'dust' } },
   };
   // Padding inside the box / pill, in 1/100 em (top, right, bottom, left).
   // Left unset, each shape keeps its own default.
@@ -258,17 +261,39 @@ BYL.look = (() => {
     :host([data-hold]) .hold { animation: byl-vib .14s linear infinite alternate; }
     :host([data-hold]) .hold .f { filter: drop-shadow(0 0 .12em var(--sung)); }
     @keyframes byl-vib { from { translate: 0 -.025em; } to { translate: 0 .025em; } }
-    /* Khi hết dòng: the sung line, copied out of the flow where it stood,
-       leaves while the next comes in. */
-    .l.out { position: absolute; z-index: 1; margin: 0; pointer-events: none; }
-    .l.out.fade { animation: byl-out-fade .35s ease-in both; }
-    @keyframes byl-out-fade { to { opacity: 0; transform: translateY(-.6em); } }
-    .l.out.rise { animation: byl-out-rise .45s cubic-bezier(.5,0,.75,0) both; }
-    @keyframes byl-out-rise { to { opacity: 0; transform: translateY(-1.2em) scale(.9); } }
-    .l.out.wipe { animation: byl-out-wipe .3s cubic-bezier(.7,0,.84,0) both; }
-    @keyframes byl-out-wipe { from { clip-path: inset(-30% -10% -30% -10%); } to { clip-path: inset(-30% -10% -30% 105%); transform: translateY(-.3em); } }
-    .l.out.dust { animation: byl-out-dust .5s ease-in both; }
-    @keyframes byl-out-dust { to { opacity: 0; filter: blur(.08em); transform: translateX(.3em); } }
+    /* Chuyển câu: the block just shown (.ov.out, copied where it stood)
+       leaves while the new one (.ov.sw) comes in, a beat later. */
+    .ov.out { position: absolute; z-index: 1; margin: 0; max-width: none; pointer-events: none; }
+    :host([data-swap=fade]) .ov.out { animation: byl-o-fade .18s ease-in both; }
+    :host([data-swap=fade]) .ov.sw { animation: byl-i-fade .25s .1s ease-out both; }
+    @keyframes byl-o-fade { to { opacity: 0; } }
+    @keyframes byl-i-fade { from { opacity: 0; } }
+    :host([data-swap=up]) .ov.out { animation: byl-o-up .28s cubic-bezier(.5,0,.75,0) both; }
+    :host([data-swap=up]) .ov.sw { animation: byl-i-up .34s .06s cubic-bezier(.2,.7,.3,1) both; }
+    @keyframes byl-o-up { to { opacity: 0; transform: translateY(-.8em); } }
+    @keyframes byl-i-up { from { opacity: 0; transform: translateY(.8em); } }
+    :host([data-swap=left]) .ov.out { animation: byl-o-left .28s cubic-bezier(.5,0,.75,0) both; }
+    :host([data-swap=left]) .ov.sw { animation: byl-i-left .34s .06s cubic-bezier(.2,.7,.3,1) both; }
+    @keyframes byl-o-left { to { opacity: 0; transform: translateX(-1.5em); } }
+    @keyframes byl-i-left { from { opacity: 0; transform: translateX(1.5em); } }
+    :host([data-swap=zoom]) .ov.out { animation: byl-o-zoom .25s ease-in both; }
+    :host([data-swap=zoom]) .ov.sw { animation: byl-i-zoom .32s .15s cubic-bezier(.2,.8,.3,1.2) both; }
+    @keyframes byl-o-zoom { to { opacity: 0; transform: scale(1.15); } }
+    @keyframes byl-i-zoom { from { opacity: 0; transform: scale(.85); } }
+    :host([data-swap=blur]) .ov.out { animation: byl-o-blur .25s ease-in both; }
+    :host([data-swap=blur]) .ov.sw { animation: byl-i-blur .32s .1s ease-out both; }
+    @keyframes byl-o-blur { to { opacity: 0; filter: blur(.2em); } }
+    @keyframes byl-i-blur { from { opacity: 0; filter: blur(.2em); } }
+    :host([data-swap=flip]) .ov.out { animation: byl-o-flip .22s ease-in both; transform-origin: 50% 0; }
+    :host([data-swap=flip]) .ov.sw { animation: byl-i-flip .3s .14s cubic-bezier(.2,.8,.3,1) both; transform-origin: 50% 100%; }
+    @keyframes byl-o-flip { to { opacity: 0; transform: perspective(12em) rotateX(80deg); } }
+    @keyframes byl-i-flip { from { opacity: 0; transform: perspective(12em) rotateX(-80deg); } }
+    :host([data-swap=wipe]) .ov.out { animation: byl-o-wipe .25s cubic-bezier(.7,0,.84,0) both; }
+    :host([data-swap=wipe]) .ov.sw { animation: byl-i-wipe .3s .2s cubic-bezier(.16,1,.3,1) both; }
+    @keyframes byl-o-wipe { from { clip-path: inset(-30% -10%); } to { clip-path: inset(-30% -10% -30% 105%); } }
+    @keyframes byl-i-wipe { from { clip-path: inset(-30% 105% -30% -10%); } to { clip-path: inset(-30% -10%); } }
+    :host([data-swap=dust]) .ov.out { animation: byl-o-fade .35s ease-in both; }
+    :host([data-swap=dust]) .ov.sw { animation: byl-i-fade .25s .15s ease-out both; }
     /* Chuyển màu: the gradient on its own layer over the sung word, like the
        silver sheen: on the word itself its outline would cover the colours. */
     :host([data-grad]) .w .f::after { content: attr(data-t); position: absolute; left: 0; top: 0; -webkit-text-stroke: 0;
@@ -380,11 +405,8 @@ BYL.look = (() => {
     :host([data-motion=type]) .cur .c:not(.s) { opacity: .3; }
     :host([data-motion=type]) .cur .c.last::after { content: ''; position: absolute; right: -.08em; top: .15em; bottom: .15em; width: .07em; background: var(--sung); }
     /* Khi dòng mới hiện ra: a line's letters come in one by one when it gets
-       .in, the whole line in at most ~.4s however long it is (--n letters).
-       The line coming next comes in a little before it is sung (lead-in) and
-       shows faint until then; it starts from --o0. */
-    :host([data-entry]) .next:not(.in) { opacity: .4; }
-    .l.next.in { --o0: .4; }
+       becomes the one sung (.in), the whole line in at most ~.4s however
+       long it is (--n letters). */
     .l.in .c { animation-delay: min(calc(var(--i) * 28ms), calc(var(--i) * 380ms / var(--n, 1))); }
     :host([data-motion=mist]) .l.in .c { animation-name: byl-mist; animation-duration: .45s; animation-timing-function: cubic-bezier(.2,.7,.2,1); animation-fill-mode: both; }
     @keyframes byl-mist { from { opacity: var(--o0, 0); filter: blur(.15em); transform: translateY(.12em); } }
@@ -411,7 +433,7 @@ BYL.look = (() => {
     :host([data-motion=float]) .l.in .c { animation: byl-haze .4s ease-out both; }
     @keyframes byl-haze { from { filter: blur(.15em); } }
     /* Chỉ ở điệp khúc: verses stay still, the chorus (.ch) moves. */
-    :host([data-chorus]) .l:not(.ch):not(.next):not(.out), :host([data-chorus]) .l:not(.ch):not(.next):not(.out) .c, :host([data-chorus]) .l:not(.ch) .wd { animation: none !important; }
+    :host([data-chorus]) .l:not(.ch):not(.next), :host([data-chorus]) .l:not(.ch):not(.next) .c, :host([data-chorus]) .l:not(.ch) .wd { animation: none !important; }
     :host([data-chorus]) .l.next:not(.ch) { opacity: .8; }
     :host([data-chorus]) .l.next:not(.ch) .c { animation: none !important; }
     /* Tự tương phản: the video behind the words is bright (sampled now and
@@ -446,7 +468,7 @@ BYL.look = (() => {
     :host([data-beat]) .cur > .wd:first-child, :host([data-beat]) .cur > .lu > .wd:first-child { animation: byl-beat .3s cubic-bezier(.2,1.6,.4,1) both; }
     @keyframes byl-beat { from { transform: scale(.6); } }
     @media (prefers-reduced-motion: reduce) { .c, .l, .w, .hold, .c .f, .c .b::before, .c .b::after { animation: none !important; transition: none !important; }
-      .l.out { display: none; } }
+      .ov.out { display: none; } .ov.sw { animation: none !important; } }
   `;
 
   // Push a look onto a renderer host as CSS variables / attributes.
@@ -481,7 +503,7 @@ BYL.look = (() => {
     host.toggleAttribute('data-serif', look.font === SERIF_FONT);
     if (look.wedge === 'soft' || look.wedge === 'shine') host.dataset.wedge = look.wedge;
     else delete host.dataset.wedge;
-    host.dataset.exit = EXITS.some(([k]) => k === look.exit) ? look.exit : 'none';
+    host.dataset.swap = SWAPS.some(([k]) => k === look.swap) ? look.swap : 'none';
     host.toggleAttribute('data-soon', !!look.soon);
     host.toggleAttribute('data-hold', !!look.hold);
     host.toggleAttribute('data-beat', !!look.beat);
@@ -514,7 +536,7 @@ BYL.look = (() => {
   // each with a value of its kind, so nothing but our own fonts and plain
   // colours ever reaches the page's styles.
   const COLOR_KEYS = ['text', 'sung', 'sung2', 'mark', 'stroke', 'sstroke', 'bg', 'edge'];
-  const CHOICES = { shape: Object.keys(SHAPE_PAD), layout: ['stagger', 'center2', 'three', 'scroll', 'single', 'vertical'], trStyle: ['same', 'soft', 'italic'], trPos: ['below', 'above'], wipe: ['word', 'line'], motion: MOTION_KEYS, unit: ['char', 'word', 'line'], wedge: ['hard', 'soft', 'shine'], exit: EXITS.map(([k]) => k), particles: FX_KEYS, fxDir: BYL.particles?.DIR_KEYS || ['auto'], font: FONTS.map(([f]) => f) };
+  const CHOICES = { shape: Object.keys(SHAPE_PAD), layout: ['stagger', 'center2', 'three', 'scroll', 'single', 'vertical'], trStyle: ['same', 'soft', 'italic'], trPos: ['below', 'above'], wipe: ['word', 'line'], motion: MOTION_KEYS, unit: ['char', 'word', 'line'], wedge: ['hard', 'soft', 'shine'], swap: SWAPS.map(([k]) => k), particles: FX_KEYS, fxDir: BYL.particles?.DIR_KEYS || ['auto'], font: FONTS.map(([f]) => f) };
   function cleanLook(look) {
     if (!look || typeof look !== 'object') return null;
     const out = {};
@@ -530,5 +552,5 @@ BYL.look = (() => {
     return Object.keys(out).length ? { ...BASE_LOOK, ...out } : null;
   }
 
-  return { KARAOKE_FONT, BASE_LOOK, MOTIONS, MOTION_KEYS, ENTRY, EXITS, PAD_KEYS, SHAPE_PAD, padOf, FONTS, loadFont, presetLook, compose, cleanLook, OVERLAY_CSS, paintLook };
+  return { KARAOKE_FONT, BASE_LOOK, MOTIONS, MOTION_KEYS, ENTRY, SWAPS, PAD_KEYS, SHAPE_PAD, padOf, FONTS, loadFont, presetLook, compose, cleanLook, OVERLAY_CSS, paintLook };
 })();
