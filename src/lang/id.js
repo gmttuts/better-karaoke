@@ -592,4 +592,9 @@
   "Tan theo gió": "Tertiup angin",
   "Hạt bay ra từ chữ khi được hát tới": "Partikel beterbangan dari kata saat dinyanyikan",
   "Lượng hạt": "Jumlah partikel",
+  "Chuyển theo": "Bergerak per",
+  "Chữ cái": "Huruf",
+  "Từng chữ": "Kata",
+  "Cả dòng": "Baris",
+  "Chuyển động và hạt bay theo từng chữ cái, từng chữ hay cả dòng cùng lúc": "Gerakan dan partikel per huruf, per kata, atau seluruh baris sekaligus",
 };

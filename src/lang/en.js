@@ -592,4 +592,9 @@
   "Tan theo gió": "Gone with the wind",
   "Hạt bay ra từ chữ khi được hát tới": "Particles fly off the words as they are sung",
   "Lượng hạt": "Amount",
+  "Chuyển theo": "Move by",
+  "Chữ cái": "Letter",
+  "Từng chữ": "Word",
+  "Cả dòng": "Line",
+  "Chuyển động và hạt bay theo từng chữ cái, từng chữ hay cả dòng cùng lúc": "Motion and particles go letter by letter, word by word, or the whole line at once",
 };

@@ -34,6 +34,7 @@ BYL.look = (() => {
     wipe: 'word',
     edge: '', // a second outline outside the first, like anime karaoke
     motion: 'none', // chuyển động: how the letters move (MOTIONS)
+    unit: 'char', // chuyển theo: letters, words or the whole line move
     particles: 'none', // hạt bay: what flies off the sung words (fx.js)
     fxAmount: 100, // how many of them, in percent
   };
@@ -252,6 +253,8 @@ BYL.look = (() => {
     /* ----- Chuyển động. With a motion the sung line is split into letters
        (.wd > .w.c), each with its own wipe, --i its place in the line. ----- */
     .wd { display: inline-block; white-space: pre; }
+    /* Cả dòng: the box round the line's words. */
+    .lu { position: relative; display: inline-block; white-space: normal; }
     /* Theo giọng hát: a letter moves when the voice reaches it. Fast attack,
        slower settle, peak on the start of the letter. */
     :host([data-motion=pop]) .c.s { animation: byl-pop .42s both; transform-origin: 50% 80%; }
@@ -329,6 +332,7 @@ BYL.look = (() => {
     s.setProperty('--my', look.margin + '%');
     host.dataset.layout = look.layout;
     host.dataset.motion = MOTION_KEYS.includes(look.motion) ? look.motion : 'none';
+    host.dataset.unit = ['char', 'word', 'line'].includes(look.unit) ? look.unit : 'char';
     host.dataset.fx = FX_KEYS.includes(look.particles) ? look.particles : 'none';
     host.dataset.fxn = Math.max(0, Math.min(300, Number(look.fxAmount) || 100));
     host.dataset.shape = look.shape;
@@ -347,7 +351,7 @@ BYL.look = (() => {
   // each with a value of its kind, so nothing but our own fonts and plain
   // colours ever reaches the page's styles.
   const COLOR_KEYS = ['text', 'sung', 'sung2', 'mark', 'stroke', 'sstroke', 'bg', 'edge'];
-  const CHOICES = { shape: Object.keys(SHAPE_PAD), layout: ['stagger', 'center2', 'three', 'single'], wipe: ['word', 'line'], motion: MOTION_KEYS, particles: FX_KEYS, font: FONTS.map(([f]) => f) };
+  const CHOICES = { shape: Object.keys(SHAPE_PAD), layout: ['stagger', 'center2', 'three', 'single'], wipe: ['word', 'line'], motion: MOTION_KEYS, unit: ['char', 'word', 'line'], particles: FX_KEYS, font: FONTS.map(([f]) => f) };
   function cleanLook(look) {
     if (!look || typeof look !== 'object') return null;
     const out = {};

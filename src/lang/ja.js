@@ -592,4 +592,9 @@
   "Tan theo gió": "風に散る",
   "Hạt bay ra từ chữ khi được hát tới": "歌われた文字から飛び出す粒",
   "Lượng hạt": "粒の量",
+  "Chuyển theo": "動きの単位",
+  "Chữ cái": "一文字ずつ",
+  "Từng chữ": "単語ごと",
+  "Cả dòng": "行ごと",
+  "Chuyển động và hạt bay theo từng chữ cái, từng chữ hay cả dòng cùng lúc": "モーションとパーティクルを一文字ずつ、単語ごと、または行全体で動かします",
 };

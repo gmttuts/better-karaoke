@@ -1402,6 +1402,7 @@ BYL.ui = (() => {
       motion: chance(0.4) ? any(BYL.look.MOTION_KEYS.slice(1)) : 'none',
       particles: chance(0.3) ? any(BYL.particles.KEYS.slice(1)) : 'none',
       fxAmount: 100,
+      unit: any(['char', 'char', 'word', 'line']),
       shape,
       bg: chance(0.8) ? '#000000' : hsl(hue, 0.5, 0.12),
       bgAlpha: int(45, 80),
@@ -1535,7 +1536,7 @@ BYL.ui = (() => {
     row(L('Giãn chữ'), range('tracking', -5, 30, ''), flag('upper', L('In hoa')));
     row(L('Hiệu ứng'), seg('wipe', [['word', L('Chạy từng chữ')], ['line', L('Sáng cả dòng')]]));
 
-    section(L('Chuyển động'), ['motion', 'particles', 'fxAmount']);
+    section(L('Chuyển động'), ['motion', 'unit', 'particles', 'fxAmount']);
     {
       const s = el('select');
       const none = el('option', '', L('Không'));
@@ -1552,13 +1553,21 @@ BYL.ui = (() => {
         s.append(g);
       }
       s.value = look.motion || 'none';
-      s.addEventListener('change', () => editLook({ motion: s.value }, true));
+      s.addEventListener('change', () => {
+        editLook({ motion: s.value }, true);
+        buildStudio();
+      });
       row(L('Kiểu'), s).title = L('Chữ cái chuyển động theo giọng hát, hoặc lần lượt hiện ra khi sang dòng mới');
       // Hạt bay: goes with any motion (Nhún + Trái tim…).
       const fxSel = pick('particles', [['none', 'Không'], ...BYL.particles.NAMES]);
       fxSel.addEventListener('change', () => buildStudio());
       row(L('Hạt bay'), fxSel).title = L('Hạt bay ra từ chữ khi được hát tới');
       if ((look.particles || 'none') !== 'none') row(L('Lượng hạt'), range('fxAmount', 25, 250));
+      // Chuyển theo: each letter, each word, or the whole line at once.
+      if ((look.motion || 'none') !== 'none' || (look.particles || 'none') !== 'none')
+        row(L('Chuyển theo'), seg('unit', [['char', L('Chữ cái')], ['word', L('Từng chữ')], ['line', L('Cả dòng')]])).title = L(
+          'Chuyển động và hạt bay theo từng chữ cái, từng chữ hay cả dòng cùng lúc'
+        );
     }
 
     section(L('Màu'), ['text', 'textGrad', 'dim', 'sung', 'sung2', 'mark', 'stroke', 'sstroke', 'strokeW', 'edge', 'shadow', 'glow']);
@@ -3323,7 +3332,11 @@ BYL.ui = (() => {
     // With a chuyển động the sung line is split into letters, each with its
     // own wipe, so they can move one by one (CJK lines have no spaces: every
     // character becomes a letter).
-    const split = track && R.host.dataset.motion && R.host.dataset.motion !== 'none';
+    // Chuyển theo (unit): letters, words, or the whole line move as one.
+    const ds = R.host.dataset;
+    const moves = track && ((ds.motion && ds.motion !== 'none') || (ds.fx && ds.fx !== 'none'));
+    const unit = moves ? ds.unit || 'char' : '';
+    const split = unit === 'char';
     let n = 0;
     words.forEach((w, i) => {
       if (i === br) {
@@ -3355,7 +3368,8 @@ BYL.ui = (() => {
         line.append(wd);
         return;
       }
-      const span = el('span', 'w wd');
+      const span = el('span', unit === 'word' ? 'w wd c' : 'w wd');
+      if (unit === 'word') span.style.setProperty('--i', n++);
       span.dataset.t = w;
       span.append(el('span', 'b', w));
       if (track) {
@@ -3369,6 +3383,15 @@ BYL.ui = (() => {
       line.append(span);
     });
     if (track) R.total = total;
+    // Cả dòng: one box round the words moves; each word still wipes.
+    if (track) R.lineBox = null;
+    if (unit === 'line') {
+      const box = el('span', 'c lu');
+      box.style.setProperty('--i', 0);
+      box.append(...line.childNodes);
+      line.append(box);
+      R.lineBox = box;
+    }
     return line;
   }
 
@@ -3378,6 +3401,7 @@ BYL.ui = (() => {
     const ov = R.ov;
     ov.replaceChildren();
     R.words = [];
+    R.lineBox = null;
     R.total = 0;
     if (!c) return;
     const idx = singable(c.lines);
@@ -3439,7 +3463,7 @@ BYL.ui = (() => {
         const p = Math.round(Math.max(0, Math.min(1, (lit - w.start) / (w.end - w.start))) * 50) * 2;
         // Hạt bay: the voice just reached this letter (one already sung when
         // the line was built gets none).
-        if (fx && fx !== 'none' && p > 0 && w.p <= 0 && !(w.p < 0 && p === 100)) fresh.push([w.span, w === units[units.length - 1]]);
+        if (fx && fx !== 'none' && p > 0 && w.p <= 0 && !(w.p < 0 && p === 100)) fresh.push([w.span, w === units[units.length - 1], !word.chars]);
         if (p !== w.p) {
           w.p = p;
           // Fully sung: open the clip past the right edge so the outline isn't cut.
@@ -3452,7 +3476,13 @@ BYL.ui = (() => {
     if (fresh.length) {
       // Many at once (the whole line lit, a jump): a few spread over them.
       const step = Math.ceil(fresh.length / 6);
-      for (let i = 0; i < fresh.length; i += step) BYL.particles.spawn(R, fresh[i][0], fx, Number(R.host.dataset.fxn), fresh[i][1] || step > 1);
+      for (let i = 0; i < fresh.length; i += step) BYL.particles.spawn(R, fresh[i][0], fx, Number(R.host.dataset.fxn), fresh[i][1] || step > 1, fresh[i][2]);
+    }
+    // Cả dòng: the box counts as sung once the voice reaches the line.
+    if (R.lineBox) {
+      const on = lit > 0;
+      if (R.lineBox.classList.contains('s') !== on) R.lineBox.classList.toggle('s', on);
+      last = on ? R.lineBox : null;
     }
     // Đánh máy: the caret sits after the last letter typed.
     if (R.last !== last) {

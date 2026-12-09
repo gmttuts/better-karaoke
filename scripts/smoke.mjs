@@ -117,6 +117,16 @@ try {
     const ovr = document.getElementById('byl-overlay-host')?.shadowRoot;
     const letters = ovr?.querySelectorAll('.cur .c').length || 0;
     const motion = document.getElementById('byl-overlay-host')?.dataset.motion;
+    // Chuyển theo: words, then the whole line, then back to letters.
+    const unitBtn = (t) => [...sr.querySelectorAll('.studio .seg button')].find((b) => b.textContent === t);
+    unitBtn('Từng chữ')?.click();
+    await new Promise((r) => setTimeout(r, 500));
+    const byWord = ovr?.querySelectorAll('.cur .wd.c').length || 0;
+    unitBtn('Cả dòng')?.click();
+    await new Promise((r) => setTimeout(r, 500));
+    const byLine = ovr?.querySelectorAll('.cur .lu.c').length || 0;
+    unitBtn('Chữ cái')?.click();
+    await new Promise((r) => setTimeout(r, 300));
     // Hạt bay: petals fly off the words while they are sung.
     const fxSel = () => [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=petal]'));
     fxSel().value = 'petal';
@@ -138,8 +148,9 @@ try {
     kara.click();
     const toggled = kara.classList.contains('on') !== before && !!document.getElementById('byl-overlay-host')?.isConnected === !before;
     kara.click();
-    return { studio, acts: sr.querySelectorAll('.studio h4 .acts').length, overlay, toggled, letters, motion, petals, title: sr.querySelector('.song b').textContent };`);
+    return { studio, acts: sr.querySelectorAll('.studio h4 .acts').length, overlay, toggled, letters, motion, petals, byWord, byLine, title: sr.querySelector('.song b').textContent };`);
   check('Bảng 🎨 có đủ 5 nhóm, mỗi nhóm có 🎲 ↺', r?.studio?.join() === 'Chữ,Chuyển động,Màu,Nền,Bố cục' && r?.acts === 5, r?.studio?.join() + ' acts ' + r?.acts);
+  check('Chuyển theo từng chữ / cả dòng', r?.byWord > 1 && r?.byLine === 1, JSON.stringify({ byWord: r?.byWord, byLine: r?.byLine }));
   check('Hạt bay ra từ chữ đang hát', r?.petals > 0, 'petals ' + r?.petals);
   check('Chuyển động tách lời trên video thành chữ cái', r?.motion === 'pop' && r?.letters > 0, JSON.stringify({ motion: r?.motion, letters: r?.letters }));
   check('Mở 🎨 hiện lời trên video', r?.overlay);

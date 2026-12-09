@@ -592,4 +592,9 @@
   "Tan theo gió": "Vom Winde verweht",
   "Hạt bay ra từ chữ khi được hát tới": "Partikel fliegen von den gesungenen Wörtern",
   "Lượng hạt": "Menge",
+  "Chuyển theo": "Bewegen nach",
+  "Chữ cái": "Buchstabe",
+  "Từng chữ": "Wort",
+  "Cả dòng": "Zeile",
+  "Chuyển động và hạt bay theo từng chữ cái, từng chữ hay cả dòng cùng lúc": "Bewegung und Partikel Buchstabe für Buchstabe, Wort für Wort oder die ganze Zeile auf einmal",
 };

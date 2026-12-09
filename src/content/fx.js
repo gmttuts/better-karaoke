@@ -90,9 +90,9 @@ BYL.particles = (() => {
   }
 
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  // A letter (or word) the voice just reached. end: it closes a word (the
-  // fireworks go off there). amount: the look's fxAmount, in percent.
-  function spawn(R, span, kind, amount, end) {
+  // A letter (or word: word true) the voice just reached. end: it closes a
+  // word (the fireworks go off there). amount: the look's fxAmount, percent.
+  function spawn(R, span, kind, amount, end, word) {
     const k = KINDS[kind];
     if (!k || still.matches || !R.fx || !span.isConnected) return;
     if (R.fx.childElementCount > 90) return;
@@ -103,7 +103,6 @@ BYL.particles = (() => {
     const x0 = b.left - h.left;
     const y0 = b.top - h.top;
     const scale = em / (parseFloat(getComputedStyle(R.host).fontSize) || em);
-    const word = !span.classList.contains('c');
     const f = (amount ?? 100) / 100;
     if (kind === 'firework') {
       if (!end) return;

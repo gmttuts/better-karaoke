@@ -592,4 +592,9 @@
   "Tan theo gió": "Se lo lleva el viento",
   "Hạt bay ra từ chữ khi được hát tới": "Partículas que salen de las palabras al cantarlas",
   "Lượng hạt": "Cantidad",
+  "Chuyển theo": "Mover por",
+  "Chữ cái": "Letra",
+  "Từng chữ": "Palabra",
+  "Cả dòng": "Línea",
+  "Chuyển động và hạt bay theo từng chữ cái, từng chữ hay cả dòng cùng lúc": "El movimiento y las partículas van letra a letra, palabra a palabra o toda la línea a la vez",
 };

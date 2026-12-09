@@ -592,4 +592,9 @@
   "Tan theo gió": "随风而散",
   "Hạt bay ra từ chữ khi được hát tới": "唱到时从字上飞出的粒子",
   "Lượng hạt": "粒子数量",
+  "Chuyển theo": "动效单位",
+  "Chữ cái": "逐字母",
+  "Từng chữ": "逐词",
+  "Cả dòng": "整行",
+  "Chuyển động và hạt bay theo từng chữ cái, từng chữ hay cả dòng cùng lúc": "动效和粒子按字母、按词或整行一起出现",
 };

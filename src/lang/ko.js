@@ -592,4 +592,9 @@
   "Tan theo gió": "바람에 흩어지기",
   "Hạt bay ra từ chữ khi được hát tới": "노래할 때 글자에서 날아오르는 입자",
   "Lượng hạt": "입자 양",
+  "Chuyển theo": "움직임 단위",
+  "Chữ cái": "글자",
+  "Từng chữ": "단어",
+  "Cả dòng": "줄 전체",
+  "Chuyển động và hạt bay theo từng chữ cái, từng chữ hay cả dòng cùng lúc": "모션과 파티클이 글자마다, 단어마다, 또는 줄 전체가 한꺼번에 움직입니다",
 };
