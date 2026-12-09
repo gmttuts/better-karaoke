@@ -513,4 +513,5 @@
   "Thanh trên cùng trong suốt": "透明顶栏",
   "Phóng to để bỏ viền đen": "放大以去除黑边",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "画面中自带黑边的视频：放大让画面填满画框（会裁掉边缘）",
+  "Đặt lại": "重置",
 };

@@ -89,9 +89,9 @@
       html.byl-amb.byl-amb-head.byl-amb-scrolled[dark] #masthead-container ytd-masthead { background: rgba(0,0,0,.45) !important; }
       html.byl-amb.byl-amb-head #masthead-container #voice-search-button { background: transparent !important; }
       html.byl-amb.byl-amb-head #masthead-container.ytd-app::after { display: none; }
-      /* Words and buttons keep their edges on the light: a soft shadow. */
-      html.byl-amb[dark] #page-manager.ytd-app { text-shadow: 0 0 3px rgba(0,0,0,.55); }
-      html.byl-amb:not([dark]) #page-manager.ytd-app { text-shadow: 0 0 2px #fff, 0 0 6px rgba(255,255,255,.9); }
+      /* White words keep their edges on bright light: a faint shadow (dark
+         theme only; on the light theme a halo smears dark text). */
+      html.byl-amb[dark] #page-manager.ytd-app { text-shadow: 0 0 2px rgba(0,0,0,.35); }
       html.byl-amb .html5-video-player { text-shadow: none; }`;
     document.head.append(css);
   }
@@ -313,8 +313,9 @@
     while (t < PH && !row(t)) t++;
     let b = PH - 1;
     while (b > t && !row(b)) b--;
-    // Bars under 3% are noise or a thin frame. Step past the soft edge.
-    const cut = (n, size) => (n / size < 0.03 ? 0 : (n + 2) / size);
+    // Thin bars count too (a 2% black edge would make the light grey); one
+    // pixel is noise. Step past the soft edge.
+    const cut = (n, size) => (n < 2 ? 0 : (n + 2) / size);
     const next = { l: cut(l, PW), t: cut(t, PH), r: 1 - cut(PW - 1 - r, PW), b: 1 - cut(PH - 1 - b, PH) };
     if (next.r - next.l < 0.3 || next.b - next.t < 0.3) return;
     if (Object.keys(next).some((k) => Math.abs(next[k] - crop[k]) > 0.01)) {
@@ -403,5 +404,166 @@
     update();
   });
 
-  BYL.ambient = { update };
+  // ---------- the button in YouTube's control bar and its settings ----------
+  // Like the reference extension: a button next to ⚙ opens the settings over
+  // the video. Dragging a slider shows the change at once; letting go saves.
+  const ICON = 'M20 15.31 23.31 12 20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z';
+  const SLIDERS = [
+    ['ambientBlur', 'Độ mờ', 0, 100, 1, 30],
+    ['ambientSpread', 'Độ lan', 0, 400, 5, 50],
+    ['ambientBrightness', 'Độ sáng', 0, 200, 5, 100],
+    ['ambientContrast', 'Độ tương phản', 0, 200, 5, 100],
+    ['ambientSaturation', 'Độ bão hoà', 0, 200, 5, 100],
+    ['ambientShadow', 'Bóng quanh video', 0, 100, 5, 20],
+  ];
+  const SWITCHES = [
+    ['ambientHeader', 'Thanh trên cùng trong suốt', true],
+    ['ambientBars', 'Phóng to để bỏ viền đen', false],
+  ];
+  let btn = null;
+  let menu = null;
+
+  function btnCss() {
+    if (document.getElementById('byl-amb-ui-css')) return;
+    const css = document.createElement('style');
+    css.id = 'byl-amb-ui-css';
+    css.textContent = `
+      .byl-amb-btn { position: relative; display: inline-flex !important; align-items: center; justify-content: center; }
+      .byl-amb-btn svg { width: 55%; height: 55%; max-width: 26px; max-height: 26px; fill: #fff; opacity: .9; }
+      .byl-amb-btn::after { content: ""; display: block !important; position: absolute; left: 28%; right: 28%; bottom: 18%; height: 3px;
+        border-radius: 2px; background: #f00; transform: scaleX(0); transition: transform .15s; }
+      .byl-amb-btn[aria-pressed=true]::after { transform: scaleX(1); }
+      #byl-amb-menu { position: absolute; right: 12px; bottom: 60px; z-index: 80; width: 300px; max-height: calc(100% - 80px); overflow-y: auto;
+        padding: 8px 0; border-radius: 12px; background: rgba(28,28,28,.9); backdrop-filter: blur(12px); color: #eee;
+        font: 500 13px/1.3 "YouTube Sans", Roboto, Arial, sans-serif; text-shadow: none; scrollbar-width: thin; user-select: none; }
+      #byl-amb-menu[hidden] { display: none; }
+      #byl-amb-menu h3 { margin: 0; padding: 8px 16px 4px; font-size: 12px; font-weight: 500; color: #aaa; text-transform: uppercase; letter-spacing: .4px; }
+      #byl-amb-menu label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; cursor: pointer; }
+      #byl-amb-menu label:hover { background: rgba(255,255,255,.08); }
+      #byl-amb-menu label.slider { flex-wrap: wrap; row-gap: 4px; }
+      #byl-amb-menu label.slider input { flex: 1 0 100%; margin: 0; accent-color: #f00; cursor: pointer; }
+      #byl-amb-menu output { color: #aaa; font-variant-numeric: tabular-nums; }
+      #byl-amb-menu .sw { appearance: none; width: 34px; height: 14px; border-radius: 7px; background: rgba(255,255,255,.3); position: relative; margin: 0 4px 0 0; cursor: pointer; flex: none; }
+      #byl-amb-menu .sw::after { content: ""; position: absolute; top: -3px; left: -4px; width: 20px; height: 20px; border-radius: 50%; background: #bbb;
+        box-shadow: 0 1px 3px rgba(0,0,0,.5); transition: left .15s; }
+      #byl-amb-menu .sw:checked { background: rgba(255,0,0,.5); }
+      #byl-amb-menu .sw:checked::after { left: 18px; background: #f00; }
+      #byl-amb-menu .sub { transition: opacity .15s; }
+      #byl-amb-menu.off .sub { opacity: .45; }
+      #byl-amb-menu .reset { display: block; margin: 6px 16px 4px auto; padding: 6px 12px; border: 0; border-radius: 16px; background: rgba(255,255,255,.1);
+        color: #eee; font: inherit; cursor: pointer; }
+      #byl-amb-menu .reset:hover { background: rgba(255,255,255,.2); }`;
+    document.head.append(css);
+  }
+
+  // Puts the button back when YouTube rebuilds its bar; away off /watch.
+  function ensureBtn() {
+    const bar = S().enabled !== false && location.pathname === '/watch' && document.querySelector('#movie_player .ytp-right-controls');
+    if (!bar) {
+      btn?.remove();
+      closeMenu();
+      return;
+    }
+    if (!btn) {
+      btnCss();
+      btn = document.createElement('button');
+      btn.className = 'ytp-button byl-amb-btn';
+      btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON}"/></svg>`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (menu && !menu.hidden) closeMenu();
+        else openMenu();
+      });
+    }
+    if (btn.parentElement !== bar) bar.prepend(btn);
+    btn.setAttribute('aria-pressed', String(!!S().ambient));
+    btn.title = L('Ánh sáng nền');
+    btn.setAttribute('aria-label', btn.title);
+  }
+
+  function buildMenu() {
+    menu = document.createElement('div');
+    menu.id = 'byl-amb-menu';
+    menu.hidden = true;
+    // Keep clicks and keys here: the player would pause, seek or change volume.
+    for (const type of ['click', 'dblclick', 'mousedown', 'keydown', 'keyup', 'wheel']) menu.addEventListener(type, (e) => e.stopPropagation());
+    menu.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu());
+  }
+
+  function fillMenu() {
+    const s = S();
+    const head = document.createElement('h3');
+    head.textContent = L('Ánh sáng nền');
+    const row = (cls, text, input, out) => {
+      const l = document.createElement('label');
+      l.className = cls;
+      const span = document.createElement('span');
+      span.textContent = L(text);
+      l.append(span, ...(out ? [out] : []), input);
+      return l;
+    };
+    const sw = (key, def) => {
+      const i = document.createElement('input');
+      i.type = 'checkbox';
+      i.className = 'sw';
+      i.checked = s[key] ?? def;
+      i.addEventListener('change', () => {
+        BYL.settings.set({ [key]: i.checked });
+        if (key === 'ambient') menu.classList.toggle('off', !i.checked);
+        update();
+        ensureBtn();
+      });
+      return i;
+    };
+    const rows = [head, row('', 'Màu video toả ra xung quanh', sw('ambient', false))];
+    for (const [key, text, min, max, stepv, def] of SLIDERS) {
+      const i = document.createElement('input');
+      Object.assign(i, { type: 'range', min, max, step: stepv, value: s[key] ?? def });
+      const out = document.createElement('output');
+      const show = () => (out.textContent = i.value + '%');
+      show();
+      // Live while dragging (no save: storage.sync limits writes), saved on release.
+      i.addEventListener('input', () => {
+        show();
+        BYL.settings.value[key] = Number(i.value);
+        if (tick) place();
+      });
+      i.addEventListener('change', () => BYL.settings.set({ [key]: Number(i.value) }));
+      rows.push(row('slider sub', text, i, out));
+    }
+    for (const [key, text, def] of SWITCHES) rows.push(row('sub', text, sw(key, def)));
+    const reset = document.createElement('button');
+    reset.className = 'reset';
+    reset.textContent = L('Đặt lại');
+    reset.addEventListener('click', () => {
+      const back = Object.fromEntries([...SLIDERS.map((x) => [x[0], x[5]]), ...SWITCHES.map((x) => [x[0], x[2]])]);
+      BYL.settings.set(back).then(() => (update(), fillMenu()));
+      Object.assign(BYL.settings.value, back);
+    });
+    rows.push(reset);
+    menu.replaceChildren(...rows);
+    menu.classList.toggle('off', !s.ambient);
+  }
+
+  function openMenu() {
+    const player = BYL.playerEl();
+    if (!player) return;
+    if (!menu) buildMenu();
+    fillMenu();
+    if (menu.parentElement !== player) player.append(menu);
+    menu.hidden = false;
+    btn?.setAttribute('aria-expanded', 'true');
+    setTimeout(() => document.addEventListener('click', outside, true));
+  }
+  function closeMenu() {
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    btn?.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('click', outside, true);
+  }
+  const outside = (e) => !e.composedPath().includes(menu) && !e.composedPath().includes(btn) && closeMenu();
+
+  setInterval(() => chrome.runtime?.id && ensureBtn(), 1000);
+
+  BYL.ambient = { update, ensureBtn };
 })();

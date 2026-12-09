@@ -513,4 +513,5 @@
   "Thanh trên cùng trong suốt": "แถบด้านบนโปร่งใส",
   "Phóng to để bỏ viền đen": "ซูมเพื่อตัดขอบดำ",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "วิดีโอที่มีขอบดำอยู่ในภาพ: ซูมให้ภาพเต็มกรอบ (ขอบจะถูกตัด)",
+  "Đặt lại": "รีเซ็ต",
 };

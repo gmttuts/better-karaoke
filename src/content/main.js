@@ -166,6 +166,7 @@
     for (const k of amb) BYL.settings.value[k] = changes[k].newValue ?? BYL.DEFAULTS[k];
     if (amb.length || changes.enabled) {
       BYL.ambient.update();
+      BYL.ambient.ensureBtn();
       BYL.ui.paintAmbient?.();
     }
     if (changes.captionSync) {

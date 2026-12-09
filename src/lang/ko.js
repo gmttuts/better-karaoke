@@ -513,4 +513,5 @@
   "Thanh trên cùng trong suốt": "상단 바 투명하게",
   "Phóng to để bỏ viền đen": "확대해서 검은 띠 없애기",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "화면 안에 검은 띠가 있는 영상: 확대해서 화면을 꽉 채웁니다(가장자리는 잘림)",
+  "Đặt lại": "초기화",
 };

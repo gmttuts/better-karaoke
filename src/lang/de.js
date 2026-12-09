@@ -513,4 +513,5 @@
   "Thanh trên cùng trong suốt": "Transparente Kopfleiste",
   "Phóng to để bỏ viền đen": "Zoomen, um schwarze Balken zu entfernen",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "Videos mit schwarzen Balken im Bild: vergrößern, bis das Bild den Rahmen füllt (schneidet die Ränder ab)",
+  "Đặt lại": "Zurücksetzen",
 };

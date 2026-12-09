@@ -513,4 +513,5 @@
   "Thanh trên cùng trong suốt": "See-through header",
   "Phóng to để bỏ viền đen": "Zoom to remove black bars",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "For videos with black bars inside the picture: zoom in so the picture fills the frame (cuts off the edges)",
+  "Đặt lại": "Reset",
 };

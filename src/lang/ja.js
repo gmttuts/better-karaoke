@@ -513,4 +513,5 @@
   "Thanh trên cùng trong suốt": "ヘッダーを透明に",
   "Phóng to để bỏ viền đen": "拡大して黒帯を消す",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "映像に黒帯が入っている動画：拡大して枠いっぱいに表示します（端は切れます）",
+  "Đặt lại": "リセット",
 };

@@ -513,4 +513,5 @@
   "Thanh trên cùng trong suốt": "Header transparan",
   "Phóng to để bỏ viền đen": "Perbesar untuk hapus bilah hitam",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "Video dengan bilah hitam di dalam gambar: perbesar agar gambar memenuhi bingkai (tepinya terpotong)",
+  "Đặt lại": "Atur ulang",
 };

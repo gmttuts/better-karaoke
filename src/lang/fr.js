@@ -513,4 +513,5 @@
   "Thanh trên cùng trong suốt": "En-tête transparent",
   "Phóng to để bỏ viền đen": "Zoomer pour retirer les bandes noires",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "Vidéos avec des bandes noires dans l'image : zoome pour que l'image remplisse le cadre (coupe les bords)",
+  "Đặt lại": "Réinitialiser",
 };
