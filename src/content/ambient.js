@@ -104,6 +104,15 @@
       html.byl-amb[dark] #page-manager.ytd-app { text-shadow: 0 0 2px rgba(0,0,0,var(--byl-amb-text,.35)); }
       html.byl-amb:not([dark]) #page-manager.ytd-app { text-shadow: 0 0 2px rgba(255,255,255,var(--byl-amb-text,.35)); }
       html.byl-amb .html5-video-player { text-shadow: none; }
+      /* YouTube's own tints would fight the light: the Like button's
+         animation backdrop is the page colour (a dark pill among see-through
+         ones), and the description on hover turns a solid colour picked
+         from the video (cream on a bright one). Keep both see-through. */
+      html.byl-amb .ytSmartImationsContent { background: transparent !important; }
+      html.byl-amb[dark] :is(ytd-watch-flexy, ytd-watch-metadata) { --yt-saturated-raised-background: rgba(255,255,255,.2) !important; --yt-saturated-base-background: rgba(255,255,255,.1) !important;
+        --yt-saturated-additive-background: rgba(255,255,255,.1) !important; --yt-saturated-text-primary: #f1f1f1 !important; --yt-saturated-text-secondary: #aaa !important; }
+      html.byl-amb:not([dark]) :is(ytd-watch-flexy, ytd-watch-metadata) { --yt-saturated-raised-background: rgba(0,0,0,.1) !important; --yt-saturated-base-background: rgba(0,0,0,.05) !important;
+        --yt-saturated-additive-background: rgba(0,0,0,.05) !important; --yt-saturated-text-primary: #0f0f0f !important; --yt-saturated-text-secondary: #606060 !important; }
       html.byl-amb.byl-amb-noscroll { scrollbar-width: none; }
       html.byl-amb.byl-amb-noscroll::-webkit-scrollbar { display: none; }`;
     document.head.append(css);
