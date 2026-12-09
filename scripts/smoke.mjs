@@ -105,6 +105,11 @@ try {
     [...sr.querySelectorAll('.setpop button')].find((b) => b.title.startsWith('Tuỳ chỉnh màu')).click();
     await new Promise((r) => setTimeout(r, 400));
     const studio = [...sr.querySelectorAll('.studio section')].map((s) => s.querySelector('h4').firstChild.textContent);
+    // Seeking (the video's bar, a lyric line) keeps the style sheet open.
+    document.querySelector('.ytp-progress-bar')?.click();
+    sr.querySelector('.lines .ln')?.click();
+    await new Promise((r) => setTimeout(r, 300));
+    const keptOpen = !sr.querySelector('.setpop').hidden;
     const overlay = !!document.getElementById('byl-overlay-host')?.isConnected;
     // Chuyển động: picking one splits the sung line on the video into letters.
     const mo = [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=pop]'));
@@ -148,8 +153,9 @@ try {
     kara.click();
     const toggled = kara.classList.contains('on') !== before && !!document.getElementById('byl-overlay-host')?.isConnected === !before;
     kara.click();
-    return { studio, acts: sr.querySelectorAll('.studio h4 .acts').length, overlay, toggled, letters, motion, petals, byWord, byLine, title: sr.querySelector('.song b').textContent };`);
+    return { studio, acts: sr.querySelectorAll('.studio h4 .acts').length, overlay, toggled, letters, motion, petals, byWord, byLine, keptOpen, title: sr.querySelector('.song b').textContent };`);
   check('Bảng 🎨 có đủ 5 nhóm, mỗi nhóm có 🎲 ↺', r?.studio?.join() === 'Chữ,Chuyển động,Màu,Nền,Bố cục' && r?.acts === 5, r?.studio?.join() + ' acts ' + r?.acts);
+  check('Tua video không đóng bảng Kiểu chữ', r?.keptOpen === true, String(r?.keptOpen));
   check('Chuyển theo từng chữ / cả dòng', r?.byWord > 1 && r?.byLine === 1, JSON.stringify({ byWord: r?.byWord, byLine: r?.byLine }));
   check('Hạt bay ra từ chữ đang hát', r?.petals > 0, 'petals ' + r?.petals);
   check('Chuyển động tách lời trên video thành chữ cái', r?.motion === 'pop' && r?.letters > 0, JSON.stringify({ motion: r?.motion, letters: r?.letters }));

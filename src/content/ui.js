@@ -1025,10 +1025,14 @@ BYL.ui = (() => {
     syncIcon.addEventListener('click', (e) => (e.stopPropagation(), showPins(), openPop(popSync, syncIcon, wrap.classList.contains('wide') ? 'left' : 'below')));
     setBtn.addEventListener('click', (e) => (e.stopPropagation(), openPop(popSet, setBtn)));
     transChip.addEventListener('click', (e) => (e.stopPropagation(), openPop(popTrans, transChip, wrap.classList.contains('wide') ? 'left' : 'below')));
+    // Seeking keeps a popover open: clicks on the video (its bar, play,
+    // the picture) or on a lyric line to jump there, so the style being
+    // tuned can be watched at another part of the song.
+    const seeking = (path) => path.includes(BYL.playerEl()) || path.includes(lines);
     root.addEventListener('click', (e) => {
       if (!shown) return;
       const path = e.composedPath();
-      if (!path.includes(shown) && !path.includes(shown._anchor) && e.target.isConnected) closePop();
+      if (!path.includes(shown) && !path.includes(shown._anchor) && !seeking(path) && e.target.isConnected) closePop();
     });
     root.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
@@ -1038,7 +1042,9 @@ BYL.ui = (() => {
     });
     // A click anywhere outside the panel closes what it opened.
     document.addEventListener('click', (e) => {
-      if (e.composedPath().includes(panelHost)) return;
+      const path = e.composedPath();
+      if (path.includes(panelHost)) return;
+      if (shown && seeking(path)) return;
       closePop();
       menu.hidden = true;
       picks.hidden = true;
