@@ -741,8 +741,8 @@ BYL.ui = (() => {
     // Whether 🎤 Karaoke comes on by itself for each video (off at first);
     // the switch at the top only covers the video being watched.
     const autoBtn = item('', () => BYL.settings.set({ karaokeAuto: !BYL.settings.value.karaokeAuto }).then(paintAuto));
-    // Ánh sáng nền: the video's colours glow around it (ambient.js); strength
-    // and size are set in the popup.
+    // Ánh sáng nền: the video's colours light up the page (ambient.js); its
+    // sliders are in the popup.
     const ambBtn = item('', () => BYL.settings.set({ ambient: !BYL.settings.value.ambient }).then(() => (paintAmbient(), BYL.ambient.update())));
     // (menu items: see the layout block below)
     menuBtn.addEventListener('click', (e) => {
@@ -2920,7 +2920,7 @@ BYL.ui = (() => {
     if (!P) return;
     const on = !!BYL.settings.value.ambient;
     P.ambBtn.replaceChildren(ico(on ? 'boxOn' : 'boxOff', 20), el('span', 'mt', L('Ánh sáng nền')));
-    P.ambBtn.title = L('Màu của video toả ra quanh khung hình. Chỉnh độ sáng và độ lan trong cửa sổ cài đặt của extension');
+    P.ambBtn.title = L('Màu của video toả ra khắp trang. Chỉnh độ mờ, độ lan và màu trong cửa sổ cài đặt của extension');
     P.ambBtn.classList.toggle('on', on);
   }
 

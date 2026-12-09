@@ -162,7 +162,7 @@
       }
     }
     // Ánh sáng nền: switched or adjusted in the popup or the ⋮ menu.
-    const amb = ['ambient', 'ambientStrength', 'ambientSize'].filter((k) => changes[k]);
+    const amb = ['ambient', 'ambientBlur', 'ambientSpread', 'ambientBrightness', 'ambientContrast', 'ambientSaturation', 'ambientShadow', 'ambientHeader', 'ambientBars'].filter((k) => changes[k]);
     for (const k of amb) BYL.settings.value[k] = changes[k].newValue ?? BYL.DEFAULTS[k];
     if (amb.length || changes.enabled) {
       BYL.ambient.update();

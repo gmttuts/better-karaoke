@@ -31,9 +31,15 @@ BYL.DEFAULTS = {
   singTools: true, // Hát cùng: speed, vocal cut, key and the mic in the panel's dock
   panelMode: 'sing', // 🎤 Hát · ✏️ Chỉnh lời · 🎬 Karaoke
   linesHeight: 0, // lyric list height set by dragging its bottom edge (0 = auto)
-  ambient: false, // Ánh sáng nền: the video's colours glow around it (ambient.js)
-  ambientStrength: 70, // 0–100, how bright the glow is
-  ambientSize: 50, // 0–100, how far it reaches
+  ambient: false, // Ánh sáng nền: the video's colours light up the page (ambient.js)
+  ambientBlur: 30, // 0–100
+  ambientSpread: 50, // 0–400: how far past the video the light reaches, in % of its size
+  ambientBrightness: 100, // 0–200, filters on the light
+  ambientContrast: 100,
+  ambientSaturation: 100,
+  ambientShadow: 20, // 0–100, the shadow around the video
+  ambientHeader: true, // YouTube's header see-through over the light
+  ambientBars: false, // zoom the video until black bars in the picture are gone
 };
 
 // Shorts play in their own player and page layout.

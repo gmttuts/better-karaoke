@@ -17,13 +17,19 @@ const DEFAULTS = {
   karaokeAuto: false,
   commentPages: 5,
   ambient: false,
-  ambientStrength: 70,
-  ambientSize: 50,
+  ambientBlur: 30,
+  ambientSpread: 50,
+  ambientBrightness: 100,
+  ambientContrast: 100,
+  ambientSaturation: 100,
+  ambientShadow: 20,
+  ambientHeader: true,
+  ambientBars: false,
 };
 
 document.getElementById('ver').textContent = 'v' + chrome.runtime.getManifest().version;
 
-const LIVE = ['enabled', 'karaokeAuto', 'captionSync', 'ambient', 'ambientStrength', 'ambientSize'];
+const LIVE = ['enabled', 'karaokeAuto', 'captionSync', ...Object.keys(DEFAULTS).filter((k) => k.startsWith('ambient'))];
 const saved = document.getElementById('saved');
 let timer;
 
@@ -40,6 +46,11 @@ chrome.storage.sync.get(DEFAULTS).then((values) => {
     else input.value = values[k];
     if (k === 'enabled') document.body.classList.toggle('off', !input.checked);
     if (k === 'ambient') document.body.classList.toggle('amb-off', !input.checked);
+    // Sliders show their value as they move (and save when let go).
+    const out = input.type === 'range' && input.parentElement.querySelector('output');
+    const show = () => out && (out.textContent = input.value + '%');
+    show();
+    input.addEventListener('input', show);
     input.addEventListener('change', async () => {
       let v = input.type === 'checkbox' ? input.checked : input.tagName === 'SELECT' ? input.value : Number(input.value);
       if (input.type === 'number') {

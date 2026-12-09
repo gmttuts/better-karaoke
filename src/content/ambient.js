@@ -1,181 +1,278 @@
 'use strict';
 
-// Ánh sáng nền (ambient light): the colours at the edge of the picture glow
-// around the video. A small canvas copies the frame and the browser scales
-// and blurs it. Placed where YouTube puts its own ambient mode, so it sits
-// behind the player and behind the title and comments under it; in theater
-// mode it fills the black bands beside the video. Black bars inside the
-// picture get the glow too, from a second copy laid over the video and cut
-// to the bars. Off in fullscreen, on
-// Shorts and while the tab is hidden. On YouTube's light theme the glow
-// tints the white page (multiply) instead of washing it out; theater mode's
-// band is black in both themes.
+// Ánh sáng nền (ambient light), after the model of "Ambient light for
+// YouTube" (github.com/WesselKroos/youtube-ambilight, MIT): the colours at the
+// edge of the picture light up the whole page around the video.
+//
+//  - One layer under the page (inside ytd-app, below #page-manager), placed in
+//    page coordinates so it scrolls with the video. The page turns black (dark
+//    theme) or white (light), the player's black backgrounds and theater
+//    mode's black band go, the header is see-through at the top.
+//  - The frame is copied onto several canvases, each one a step (EDGE) larger
+//    than the last, the smaller ones on top: at any distance from the video
+//    you see the edge of the picture pushed out that far. Then all of it is
+//    blurred, and a fade to the page colour ends it softly (the "spread").
+//  - Black bars inside the picture (a 4:3 clip in a 16:9 file, letterboxed
+//    films) are found from a small copy of the frame: the light takes its
+//    colours from inside them, and "Phóng to để bỏ viền đen" zooms the video
+//    until they are gone.
+// Off in fullscreen, on Shorts and while the tab is hidden; nothing is drawn
+// while the video is paused.
 (() => {
-  const W = 64; // the frame is this wide on the canvas; the blur hides the rest
-  let box = null; // the glow: <div id="byl-ambient"><canvas></div>
-  let canvas = null;
-  let g = null;
-  let inner = null; // the same glow over the video, cut to its black bars
-  let ig = null;
+  const EDGE = 0.12; // each canvas is this much larger than the one above it
+  const INNER = 2; // canvases smaller than the video (they brighten its edge)
+  const FADE_START = 0.15; // the fade to the page colour starts this far out
+  const FADE_POWER = 16 / (35 * 0.64); // and rises this steeply
+  const CW = 128; // canvas width; the blur hides the low resolution
+
+  let root = null; // #byl-ambient: the layer under the page
+  let glow = null; // blurred and filtered: holds the canvases
+  let fade = null; // the fade to the page colour, over the glow
+  let shade = null; // the shadow around the video
+  let source = null; // the frame, drawn once and copied to every level
+  let sg = null;
+  let levels = []; // [{ c, g }] largest first (smaller ones paint on top)
   let video = null;
-  let frameCb = 0; // requestVideoFrameCallback handle
-  let tick = 0; // placement timer
-  let last = 0; // time of the last frame drawn
-  let fresh = true; // next frame replaces the canvas (after a seek or a new video)
+  let frameCb = 0;
+  let tick = 0;
+  let last = 0;
+  let fresh = true; // next frame replaces the canvas instead of blending in
+  let drawn = false; // a frame is on the canvases (the light fades in after)
+  let fadeKey = '';
   const listeners = [];
-  // Black bars inside the picture itself (a 4:3 clip in a 16:9 file, a film
-  // letterboxed): the glow takes its colours from inside them. Fractions of
-  // the frame; found by reading a small copy now and then (see bars()).
+  // Black bars, as fractions of the frame (see bars()).
   let crop = { l: 0, t: 0, r: 1, b: 1 };
-  let hole = crop; // where the picture really ends: the bars' glow stops here
   let probe = null;
   let pg = null;
   let probed = 0;
-  let readable = true; // false once the frame can't be read (the bars stay as they are)
+  let readable = true;
 
-  const on = () => {
-    const s = BYL.settings.value;
-    return s.enabled !== false && !!s.ambient && location.pathname === '/watch';
-  };
-
-  // Where the glow lives: theater mode puts the player in a full-width black
-  // band (the glow paints over the band, under the player); otherwise next to
-  // the player, where YouTube keeps #cinematics.
-  function home() {
-    const bleed = document.getElementById('full-bleed-container');
-    if (bleed?.contains(BYL.playerEl())) return bleed;
-    return document.getElementById('cinematics-container');
-  }
+  const S = () => BYL.settings.value;
+  const num = (k, d, lo, hi) => Math.max(lo, Math.min(hi, Number(S()[k] ?? d) || 0));
+  const on = () => S().enabled !== false && !!S().ambient && location.pathname === '/watch';
+  const dark = () => document.documentElement.hasAttribute('dark');
 
   function build() {
-    box = document.createElement('div');
-    box.id = 'byl-ambient';
-    box.setAttribute('aria-hidden', 'true');
-    canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = 36;
-    box.append(canvas);
-    g = canvas.getContext('2d', { alpha: false });
-    inner = document.createElement('div');
-    inner.id = 'byl-ambient-in';
-    inner.setAttribute('aria-hidden', 'true');
-    const ic = document.createElement('canvas');
-    inner.append(ic);
-    ig = ic.getContext('2d', { alpha: false });
+    root = document.createElement('div');
+    root.id = 'byl-ambient';
+    root.setAttribute('aria-hidden', 'true');
+    glow = document.createElement('div');
+    glow.className = 'byl-amb-glow';
+    fade = document.createElement('canvas');
+    fade.className = 'byl-amb-fade';
+    fade.width = fade.height = 256;
+    shade = document.createElement('div');
+    shade.className = 'byl-amb-shade';
+    root.append(glow, fade, shade);
+    source = document.createElement('canvas');
+    source.width = CW;
+    source.height = 72;
+    sg = source.getContext('2d', { alpha: false });
+
     const css = document.createElement('style');
     css.id = 'byl-ambient-css';
     css.textContent = `
-      #byl-ambient { position: absolute; pointer-events: none; z-index: auto; contain: strict; transition: opacity .6s; }
-      #byl-ambient-in { position: absolute; pointer-events: none; contain: strict; }
-      #byl-ambient canvas, #byl-ambient-in canvas { width: 100%; height: 100%; display: block; }
-      html.byl-ambient-on #cinematics { display: none !important; }
-      html.byl-ambient-on:not([dark]) #cinematics-container > #byl-ambient { mix-blend-mode: multiply; }`;
+      #byl-ambient { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; overflow: clip;
+        pointer-events: none; user-select: none; opacity: 0; transition: opacity 1.5s ease-out; }
+      #byl-ambient.lit { opacity: 1; }
+      #byl-ambient > * { position: absolute; }
+      .byl-amb-glow canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: center; }
+      html.byl-amb #page-manager.ytd-app { position: relative; z-index: 1; }
+      html.byl-amb ytd-app { background: #fff !important; }
+      html.byl-amb[dark] ytd-app { background: #000 !important; }
+      html.byl-amb #cinematics { display: none !important; }
+      html.byl-amb #full-bleed-container, html.byl-amb #player-full-bleed-container, html.byl-amb #player,
+      html.byl-amb #player-container, html.byl-amb #ytd-player, html.byl-amb .html5-video-player { background: none !important; }
+      html.byl-amb.byl-amb-head #masthead-container ytd-masthead,
+      html.byl-amb.byl-amb-head #masthead-container #background.ytd-masthead { background: none !important; }
+      html.byl-amb.byl-amb-head.byl-amb-scrolled #masthead-container ytd-masthead { background: rgba(255,255,255,.55) !important; backdrop-filter: blur(30px); }
+      html.byl-amb.byl-amb-head.byl-amb-scrolled[dark] #masthead-container ytd-masthead { background: rgba(0,0,0,.45) !important; }
+      html.byl-amb.byl-amb-head #masthead-container #voice-search-button { background: transparent !important; }
+      html.byl-amb.byl-amb-head #masthead-container.ytd-app::after { display: none; }
+      /* Words and buttons keep their edges on the light: a soft shadow. */
+      html.byl-amb[dark] #page-manager.ytd-app { text-shadow: 0 0 3px rgba(0,0,0,.55); }
+      html.byl-amb:not([dark]) #page-manager.ytd-app { text-shadow: 0 0 2px #fff, 0 0 6px rgba(255,255,255,.9); }
+      html.byl-amb .html5-video-player { text-shadow: none; }`;
     document.head.append(css);
   }
 
-  // Strength 0–100 → opacity; size 0–100 → how far past the picture the glow
-  // reaches and how soft it is.
-  function look() {
-    const s = BYL.settings.value;
-    const strength = Math.max(0, Math.min(100, s.ambientStrength ?? 70)) / 100;
-    const size = Math.max(0, Math.min(100, s.ambientSize ?? 50)) / 100;
-    return { opacity: strength, spread: 0.08 + size * 0.32, blur: 40 + size * 80 };
+  // Spread → how many canvases: one per EDGE step out, plus the inner ones.
+  function relevel() {
+    const want = Math.max(2, Math.round(num('ambientSpread', 50, 0, 400) / 100 / EDGE) + INNER + 1);
+    if (levels.length === want) return;
+    while (levels.length > want) levels.shift().c.remove();
+    while (levels.length < want) {
+      const c = document.createElement('canvas');
+      levels.unshift({ c, g: c.getContext('2d', { alpha: false }) });
+    }
+    glow.replaceChildren(...levels.map((x) => x.c));
+    fresh = true;
+    fadeKey = '';
   }
 
   function place() {
-    if (!on() || document.fullscreenElement || document.hidden) return hideBox();
-    const v = BYL.playerEl()?.querySelector('video');
-    const where = home();
-    if (!v || !where) return hideBox();
+    if (!on() || document.fullscreenElement || document.hidden) return hide();
+    const player = BYL.playerEl();
+    const v = player?.querySelector('video');
+    const content = document.querySelector('ytd-app #content');
+    if (!v || !content) return hide();
     if (v !== video) attach(v);
-    if (box.parentElement !== where) where.prepend(box);
-    const r = v.getBoundingClientRect();
-    if (r.width < 50 || r.height < 30 || !v.videoWidth) return hideBox();
-    // Before the first play YouTube keeps the <video> above the player, out
-    // of sight, and shows the thumbnail: no glow until the picture is there.
-    const p = BYL.playerEl().getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
-    if (cx < p.left || cx > p.right || cy < p.top || cy > p.bottom) return hideBox();
-    box.style.display = '';
-    const o = (box.offsetParent || where).getBoundingClientRect();
-    const { opacity, spread, blur } = look();
-    // Whole pixels, so the two layers meet at the video's edge without a seam.
-    const dx = Math.round(r.width * spread);
-    const dy = Math.round(r.height * spread);
-    Object.assign(box.style, {
-      left: Math.round(r.left - o.left) - dx + 'px',
-      top: Math.round(r.top - o.top) - dy + 'px',
-      width: Math.round(r.width) + 2 * dx + 'px',
-      height: Math.round(r.height) + 2 * dy + 'px',
-      filter: `blur(${blur}px) saturate(1.4)`,
-      opacity: String(opacity),
+    if (root.parentElement !== content) content.prepend(root);
+    zoom(v);
+    // The picture: the video inside the player (zoomed, it overflows), and
+    // within it the part without bars.
+    const p = player.getBoundingClientRect();
+    const vr = v.getBoundingClientRect();
+    const cx = vr.left + vr.width / 2;
+    const cy = vr.top + vr.height / 2;
+    // Before the first play YouTube keeps the <video> out of sight above the
+    // player and shows the thumbnail: no light until the picture is there.
+    if (vr.width < 50 || !v.videoWidth || cx < p.left || cx > p.right || cy < p.top || cy > p.bottom) return hide();
+    const pic = {
+      left: Math.max(p.left, vr.left + crop.l * vr.width),
+      top: Math.max(p.top, vr.top + crop.t * vr.height),
+      right: Math.min(p.right, vr.left + crop.r * vr.width),
+      bottom: Math.min(p.bottom, vr.top + crop.b * vr.height),
+    };
+    root.style.display = '';
+    const o = root.getBoundingClientRect();
+    const x = Math.round(pic.left - o.left);
+    const y = Math.round(pic.top - o.top);
+    const w = Math.round(pic.right - pic.left);
+    const h = Math.round(pic.bottom - pic.top);
+    if (w < 50 || h < 30) return hide();
+    document.documentElement.classList.add('byl-amb');
+    document.documentElement.classList.toggle('byl-amb-head', S().ambientHeader !== false);
+    relevel();
+
+    // Each level larger by the same number of pixels on every side.
+    const steps = levels.length - INNER - 1;
+    const step = (EDGE * Math.max(w, h)) / 2; // px added per side per level
+    for (let i = 0; i < levels.length; i++) {
+      const pos = levels.length - 1 - i - INNER; // largest first
+      const sx = 1 + (2 * step * pos) / w;
+      const sy = 1 + (2 * step * pos) / h;
+      levels[i].c.style.transform = sx > 0 && sy > 0 ? `scale(${sx}, ${sy})` : 'scale(0)';
+    }
+    const reach = step * Math.max(0, steps); // how far past the picture the light goes
+    const box = { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' };
+    Object.assign(glow.style, box);
+    const blur = Math.round(h * 0.0025 * num('ambientBlur', 30, 0, 100));
+    const f = [`blur(${blur}px)`];
+    for (const [k, name] of [['ambientBrightness', 'brightness'], ['ambientContrast', 'contrast'], ['ambientSaturation', 'saturate']]) {
+      const val = num(k, 100, 0, 200);
+      if (val !== 100) f.push(`${name}(${val}%)`);
+    }
+    glow.style.filter = f.join(' ');
+
+    // The fade covers the light from just past the picture to its far edge
+    // (and the blur past that).
+    const pad = reach + blur * 2;
+    Object.assign(fade.style, { left: x - pad + 'px', top: y - pad + 'px', width: w + 2 * pad + 'px', height: h + 2 * pad + 'px' });
+    drawFade(w, h, pad, reach);
+
+    const shadow = num('ambientShadow', 20, 0, 100);
+    Object.assign(shade.style, box, {
+      display: shadow ? '' : 'none',
+      boxShadow: `0 0 ${Math.round((h * shadow) / 300)}px ${Math.round((h * shadow) / 1200)}px rgba(0,0,0,${dark() ? 0.6 : 0.35})`,
+      borderRadius: getComputedStyle(player).borderRadius,
     });
-    const h = Math.max(8, Math.round((W * (crop.b - crop.t) * v.videoHeight) / ((crop.r - crop.l) * v.videoWidth)));
-    if (canvas.height !== h) {
-      canvas.height = h;
+
+    const ch = Math.max(8, Math.round((CW * (crop.b - crop.t) * v.videoHeight) / ((crop.r - crop.l) * v.videoWidth)));
+    if (source.height !== ch) {
+      source.height = ch;
       fresh = true;
     }
-    placeInner(v, r, dx, dy, blur, opacity);
-    document.documentElement.classList.add('byl-ambient-on');
-    if (v.paused || v.ended) draw(v, true);
+    for (const l of levels) if (l.c.width !== CW || l.c.height !== ch) [l.c.width, l.c.height] = [CW, ch];
+    if (v.paused || v.ended || fresh) draw(v, true);
   }
 
-  // Over the video, the same glow cut to the bars: blurred first, then
-  // clipped, so it ends sharp at the edge of the picture.
-  function placeInner(v, r, dx, dy, blur, opacity) {
-    const parent = v.parentElement;
-    const full = hole.l < 0.005 && hole.t < 0.005 && hole.r > 0.995 && hole.b > 0.995;
-    if (full || !parent) return inner.remove();
-    if (inner.parentElement !== parent || inner.previousElementSibling !== v) v.after(inner);
-    const c = parent.getBoundingClientRect();
-    const rw = Math.round(r.width);
-    const rh = Math.round(r.height);
-    const w = rw + 2 * dx;
-    const h = rh + 2 * dy;
-    // The picture inside the glow box, and the video around it: exactly the
-    // video, since past it the glow behind shows and the two would add up.
-    const [vl, vt, vr, vb] = [dx, dy, dx + rw, dy + rh];
-    const [pl, pt, pr, pb] = [dx + Math.round(hole.l * rw), dy + Math.round(hole.t * rh), dx + Math.round(hole.r * rw), dy + Math.round(hole.b * rh)];
-    Object.assign(inner.style, {
-      left: Math.round(r.left - c.left) - dx + 'px',
-      top: Math.round(r.top - c.top) - dy + 'px',
-      width: w + 'px',
-      height: h + 'px',
-      filter: `blur(${blur}px) saturate(1.4)`,
-      opacity: String(opacity),
-      clipPath: `path(evenodd, 'M${vl} ${vt}H${vr}V${vb}H${vl}Z M${pl} ${pt}H${pr}V${pb}H${pl}Z')`,
-    });
-    const ic = ig.canvas;
-    if (ic.width !== canvas.width || ic.height !== canvas.height) [ic.width, ic.height] = [canvas.width, canvas.height];
+  // The fade to the page colour: clear over the picture and just past it,
+  // then rising to solid at the far edge, on all four sides.
+  function drawFade(w, h, pad, reach) {
+    const key = [w, h, pad, reach, dark()].join();
+    if (key === fadeKey) return;
+    fadeKey = key;
+    const N = 256;
+    const g = fade.getContext('2d');
+    const img = g.createImageData(N, N);
+    const W = w + 2 * pad;
+    const H = h + 2 * pad;
+    const alpha = (d) => {
+      // d: px past the picture's edge
+      if (d <= 0) return 0;
+      if (reach <= 0) return 1;
+      const t = Math.min(1, d / reach);
+      return t <= FADE_START ? 0 : Math.pow((t - FADE_START) / (1 - FADE_START), FADE_POWER);
+    };
+    const ax = new Float32Array(N);
+    const ay = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const px = ((i + 0.5) / N) * W;
+      const py = ((i + 0.5) / N) * H;
+      ax[i] = alpha(Math.max(pad - px, px - (pad + w)));
+      ay[i] = alpha(Math.max(pad - py, py - (pad + h)));
+    }
+    const c = dark() ? 0 : 255;
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        const k = (j * N + i) * 4;
+        img.data[k] = img.data[k + 1] = img.data[k + 2] = c;
+        img.data[k + 3] = Math.round(255 * (1 - (1 - ax[i]) * (1 - ay[j])));
+      }
+    }
+    g.putImageData(img, 0, 0);
   }
 
-  function hideBox() {
-    inner?.remove();
-    if (box) box.style.display = 'none';
-    document.documentElement.classList.remove('byl-ambient-on');
+  function hide() {
+    if (root) {
+      root.style.display = 'none';
+      root.classList.remove('lit');
+    }
+    drawn = false;
+    unzoom();
+    document.documentElement.classList.remove('byl-amb', 'byl-amb-head');
   }
 
-  // One frame onto the canvas. While playing, the new frame is laid over the
-  // last at partial strength, so colours drift instead of flickering on cuts.
+  // "Phóng to để bỏ viền đen": the video grows until the bars leave the
+  // player (the player cuts off what spills over).
+  function zoom(v) {
+    const z = S().ambientBars ? Math.min(1.5, 1 / Math.min(crop.r - crop.l, crop.b - crop.t)) : 1;
+    const want = z > 1.01 ? `scale(${z.toFixed(3)})` : '';
+    if (v.style.transform === want) return;
+    v.style.transform = want;
+    // Cut to its own box, so the bars don't spill over the light beside it
+    // (theater mode's bands).
+    v.style.clipPath = want ? `inset(${(((1 - 1 / z) / 2) * 100).toFixed(2)}%)` : '';
+  }
+  function unzoom() {
+    if (video && /scale/.test(video.style.transform)) video.style.transform = video.style.clipPath = '';
+  }
+
+  // One frame onto every canvas. While playing, the new frame is laid over
+  // the last at partial strength, so colours drift instead of flickering.
   function draw(v, full) {
-    if (!g || v.readyState < 2) return;
+    if (!sg || v.readyState < 2 || root.style.display === 'none') return;
     try {
       if (full || performance.now() - probed > 1500) bars(v);
       const vw = v.videoWidth;
       const vh = v.videoHeight;
-      g.globalAlpha = full || fresh ? 1 : 0.35;
-      g.drawImage(v, crop.l * vw, crop.t * vh, (crop.r - crop.l) * vw, (crop.b - crop.t) * vh, 0, 0, canvas.width, canvas.height);
-      if (inner.isConnected) ig.drawImage(canvas, 0, 0);
+      sg.globalAlpha = full || fresh ? 1 : 0.4;
+      sg.drawImage(v, crop.l * vw, crop.t * vh, (crop.r - crop.l) * vw, (crop.b - crop.t) * vh, 0, 0, source.width, source.height);
+      for (const l of levels) l.g.drawImage(source, 0, 0);
       fresh = false;
+      if (!drawn) {
+        drawn = true;
+        // Fade in once the first frame is on (a new video starts dark).
+        requestAnimationFrame(() => root.classList.add('lit'));
+      }
     } catch {
-      // A frame not ready yet: try again on the next one.
+      // A frame not ready yet: the next one will do.
     }
   }
 
-  // Finds black bars in the frame: the rows and columns at its edges where no
-  // pixel is brighter than near-black. A dark scene (a fade to black) says
-  // nothing and keeps the bars found before.
+  // Black bars: the rows and columns at the frame's edges where no pixel is
+  // brighter than near-black. A dark scene says nothing and keeps the last.
   function bars(v) {
     probed = performance.now();
     if (!readable) return;
@@ -192,7 +289,7 @@
       pg.drawImage(v, 0, 0, PW, PH);
       px = pg.getImageData(0, 0, PW, PH).data;
     } catch {
-      readable = false;
+      readable = false; // the frame can't be read: no bar detection
       return;
     }
     const lit = (x, y) => {
@@ -209,34 +306,31 @@
     };
     let l = 0;
     while (l < PW && !col(l)) l++;
-    if (l === PW) return; // all dark
+    if (l === PW) return;
     let r = PW - 1;
     while (r > l && !col(r)) r--;
     let t = 0;
     while (t < PH && !row(t)) t++;
     let b = PH - 1;
     while (b > t && !row(b)) b--;
-    // Bars thinner than 3% are noise or a thin frame; keep the edge. The
-    // colours come from a step further in, past the soft edge of the bar.
-    const cut = (n, size, inset) => (n / size < 0.03 ? 0 : (n + inset) / size);
-    const at = (inset) => ({ l: cut(l, PW, inset), t: cut(t, PH, inset), r: 1 - cut(PW - 1 - r, PW, inset), b: 1 - cut(PH - 1 - b, PH, inset) });
-    const next = at(3);
+    // Bars under 3% are noise or a thin frame. Step past the soft edge.
+    const cut = (n, size) => (n / size < 0.03 ? 0 : (n + 2) / size);
+    const next = { l: cut(l, PW), t: cut(t, PH), r: 1 - cut(PW - 1 - r, PW), b: 1 - cut(PH - 1 - b, PH) };
     if (next.r - next.l < 0.3 || next.b - next.t < 0.3) return;
     if (Object.keys(next).some((k) => Math.abs(next[k] - crop[k]) > 0.01)) {
       crop = next;
-      hole = at(0);
       fresh = true;
+      fadeKey = '';
     }
   }
 
-  // Draws at most ~30 times a second, and only when the video has a new frame
-  // (nothing runs while it is paused).
+  // At most ~30 frames a second, and only when the video has a new one.
   function loop(v) {
     if (!v.requestVideoFrameCallback) return;
     const step = (now) => {
       if (v !== video) return;
       frameCb = v.requestVideoFrameCallback(step);
-      if (box.style.display === 'none' || now - last < 33) return;
+      if (now - last < 33) return;
       last = now;
       draw(v);
     };
@@ -246,16 +340,16 @@
   function attach(v) {
     detach();
     video = v;
-    fresh = true;
-    crop = hole = { l: 0, t: 0, r: 1, b: 1 };
+    reset();
     const add = (type, fn) => (v.addEventListener(type, fn), listeners.push([type, fn]));
     add('seeked', () => ((fresh = true), draw(v, true)));
-    add('loadeddata', () => ((fresh = true), place()));
+    add('loadeddata', () => (reset(), place()));
     add('play', () => place());
     loop(v);
   }
 
   function detach() {
+    unzoom();
     if (video) {
       if (frameCb) video.cancelVideoFrameCallback?.(frameCb);
       for (const [type, fn] of listeners) video.removeEventListener(type, fn);
@@ -265,8 +359,19 @@
     video = null;
   }
 
+  // A new video: new bars, and the light fades in again.
+  function reset() {
+    crop = { l: 0, t: 0, r: 1, b: 1 };
+    fresh = true;
+    fadeKey = '';
+    if (drawn && root) {
+      drawn = false;
+      root.classList.remove('lit');
+    }
+  }
+
   function start() {
-    if (!box) build();
+    if (!root) build();
     place();
     if (!tick) tick = setInterval(place, 400);
   }
@@ -275,22 +380,26 @@
     clearInterval(tick);
     tick = 0;
     detach();
-    box?.remove();
-    inner?.remove();
-    document.documentElement.classList.remove('byl-ambient-on');
+    root?.remove();
+    drawn = false;
+    document.documentElement.classList.remove('byl-amb', 'byl-amb-head', 'byl-amb-scrolled');
   }
 
   // Called when the page or a setting changes.
   function update() {
-    if (on()) start();
-    else stop();
+    if (on()) {
+      fadeKey = '';
+      start();
+    } else stop();
   }
 
+  const scrolled = () => document.documentElement.classList.toggle('byl-amb-scrolled', window.scrollY > 4);
+  window.addEventListener('scroll', scrolled, { passive: true });
+  window.addEventListener('resize', () => tick && place());
   document.addEventListener('fullscreenchange', () => tick && place());
   document.addEventListener('visibilitychange', () => tick && place());
   document.addEventListener('yt-navigate-finish', () => {
-    fresh = true;
-    crop = hole = { l: 0, t: 0, r: 1, b: 1 };
+    reset();
     update();
   });
 

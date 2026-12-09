@@ -48,7 +48,9 @@
     select { appearance: none; -webkit-appearance: none; padding: 0 34px 0 12px; background-repeat: no-repeat; background-position: right 8px center; background-size: 20px;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23909090' d='M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E"); }
     input[type=number] { width: 64px; padding: 0 10px; text-align: center; }
-    input[type=range] { width: 150px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+    input[type=range] { width: 130px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+    .rng { display: inline-flex; align-items: center; gap: 8px; }
+    .rng output { width: 38px; text-align: right; font-size: 12px; color: var(--fg2); font-variant-numeric: tabular-nums; }
     body.amb-off .amb label.sub { opacity: .4; pointer-events: none; }
     select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     .opt.lang label { flex-direction: column; align-items: stretch; gap: 8px; cursor: default; }
@@ -100,9 +102,15 @@
 
   <h2>Ánh sáng nền</h2>
   <div class="opt amb">
-    <label title="Màu của video toả ra quanh khung hình, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts">Màu video toả ra xung quanh <input type="checkbox" class="sw" data-k="ambient"></label>
-    <label class="sub">Độ sáng <input type="range" min="10" max="100" step="5" data-k="ambientStrength"></label>
-    <label class="sub">Độ lan <input type="range" min="0" max="100" step="5" data-k="ambientSize"></label>
+    <label title="Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts">Màu video toả ra xung quanh <input type="checkbox" class="sw" data-k="ambient"></label>
+    <label class="sub">Độ mờ <span class="rng"><input type="range" min="0" max="100" step="1" data-k="ambientBlur"><output></output></span></label>
+    <label class="sub">Độ lan <span class="rng"><input type="range" min="0" max="400" step="5" data-k="ambientSpread"><output></output></span></label>
+    <label class="sub">Độ sáng <span class="rng"><input type="range" min="0" max="200" step="5" data-k="ambientBrightness"><output></output></span></label>
+    <label class="sub">Độ tương phản <span class="rng"><input type="range" min="0" max="200" step="5" data-k="ambientContrast"><output></output></span></label>
+    <label class="sub">Độ bão hoà <span class="rng"><input type="range" min="0" max="200" step="5" data-k="ambientSaturation"><output></output></span></label>
+    <label class="sub">Bóng quanh video <span class="rng"><input type="range" min="0" max="100" step="5" data-k="ambientShadow"><output></output></span></label>
+    <label class="sub">Thanh trên cùng trong suốt <input type="checkbox" class="sw" data-k="ambientHeader"></label>
+    <label class="sub" title="Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)">Phóng to để bỏ viền đen <input type="checkbox" class="sw" data-k="ambientBars"></label>
   </div>
 
   <div class="opt lang">

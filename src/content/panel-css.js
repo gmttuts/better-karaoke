@@ -673,4 +673,8 @@ BYL.PANEL_CSS = `
   .byl.collapsed .kara { display: none; }
   .colhead .again { width: 32px; height: 32px; margin: -6px -2px -6px 0; color: var(--fg2); }
   .colhead .again:hover { color: var(--fg); }
+
+  /* Ánh sáng nền: the panel lets the light through, like YouTube's boxes. */
+  :host-context(html.byl-amb) .byl { background: rgba(255,255,255,.72); backdrop-filter: blur(24px); }
+  :host-context(html.byl-amb[dark]) .byl { background: rgba(15,15,15,.55); }
 `;
