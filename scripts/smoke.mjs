@@ -106,13 +106,29 @@ try {
     await new Promise((r) => setTimeout(r, 400));
     const studio = [...sr.querySelectorAll('.studio section')].map((s) => s.querySelector('h4').firstChild.textContent);
     const overlay = !!document.getElementById('byl-overlay-host')?.isConnected;
+    // Chuyển động: picking one splits the sung line on the video into letters.
+    const mo = [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=pop]'));
+    mo.value = 'pop';
+    mo.dispatchEvent(new Event('change'));
+    const vid = document.querySelector('video');
+    const at = vid.currentTime;
+    vid.currentTime = 75; // past the intro: a line is being sung
+    await new Promise((r) => setTimeout(r, 1200));
+    const ovr = document.getElementById('byl-overlay-host')?.shadowRoot;
+    const letters = ovr?.querySelectorAll('.cur .c').length || 0;
+    const motion = document.getElementById('byl-overlay-host')?.dataset.motion;
+    const m2 = [...sr.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value=pop]'));
+    m2.value = 'none';
+    m2.dispatchEvent(new Event('change'));
+    vid.currentTime = at;
     const kara = sr.querySelector('.dock button.lytg');
     const before = kara.classList.contains('on');
     kara.click();
     const toggled = kara.classList.contains('on') !== before && !!document.getElementById('byl-overlay-host')?.isConnected === !before;
     kara.click();
-    return { studio, acts: sr.querySelectorAll('.studio h4 .acts').length, overlay, toggled, title: sr.querySelector('.song b').textContent };`);
-  check('Bảng 🎨 có đủ 4 nhóm, mỗi nhóm có 🎲 ↺', r?.studio?.join() === 'Chữ,Màu,Nền,Bố cục' && r?.acts === 4, r?.studio?.join() + ' acts ' + r?.acts);
+    return { studio, acts: sr.querySelectorAll('.studio h4 .acts').length, overlay, toggled, letters, motion, title: sr.querySelector('.song b').textContent };`);
+  check('Bảng 🎨 có đủ 5 nhóm, mỗi nhóm có 🎲 ↺', r?.studio?.join() === 'Chữ,Chuyển động,Màu,Nền,Bố cục' && r?.acts === 5, r?.studio?.join() + ' acts ' + r?.acts);
+  check('Chuyển động tách lời trên video thành chữ cái', r?.motion === 'pop' && r?.letters > 0, JSON.stringify({ motion: r?.motion, letters: r?.letters }));
   check('Mở 🎨 hiện lời trên video', r?.overlay);
   check('Nút 🎤 Karaoke bật/tắt được', r?.toggled);
   check('Đọc được tên bài', !!r?.title && r.title !== 'Better Karaoke', r?.title);

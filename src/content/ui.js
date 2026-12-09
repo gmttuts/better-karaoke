@@ -119,7 +119,9 @@ BYL.ui = (() => {
   let pipWin = null;
 
   const PANEL_CSS = BYL.PANEL_CSS;
-  const { BASE_LOOK, PAD_KEYS, padOf, FONTS, loadFont, compose, OVERLAY_CSS, paintLook } = BYL.look;
+  const { BASE_LOOK, MOTIONS, PAD_KEYS, padOf, FONTS, loadFont, compose, OVERLAY_CSS, paintLook } = BYL.look;
+  // A built-in style that moves (Động) or not (Tĩnh).
+  const moving = (key) => (BYL.LOOKS[key]?.look.motion || 'none') !== 'none';
 
   // The look in use comes from a slot: the channel's own one when the user
   // pinned a style to this channel (📌), else the global one.
@@ -1218,10 +1220,12 @@ BYL.ui = (() => {
       parent.append(o);
     };
     if (slot().look) add(sel, '', L('✎ Đang tuỳ chỉnh'));
-    const builtIn = el('optgroup');
-    builtIn.label = L('Có sẵn');
-    for (const [k, p] of Object.entries(BYL.LOOKS)) add(builtIn, k, p.name);
-    sel.append(builtIn);
+    for (const [label, anim] of [[L('Tĩnh'), false], [L('Động'), true]]) {
+      const g = el('optgroup');
+      g.label = label;
+      for (const [k, p] of Object.entries(BYL.LOOKS)) if (moving(k) === anim) add(g, k, p.name);
+      sel.append(g);
+    }
     const mine = v.overlayPresets || [];
     if (mine.length) {
       const g = el('optgroup');
@@ -1247,12 +1251,23 @@ BYL.ui = (() => {
     if (!g) return;
     g.replaceChildren();
     const cur = slot().look ? '' : slot().style;
-    const tiles = [...Object.entries(BYL.LOOKS).map(([k, p]) => [k, p.name]), ...(BYL.settings.value.overlayPresets || []).map((p) => ['u:' + p.name, '★ ' + p.name])];
+    const keys = Object.keys(BYL.LOOKS);
+    const tiles = [
+      ['', L('Tĩnh')],
+      ...keys.filter((k) => !moving(k)).map((k) => [k, BYL.LOOKS[k].name]),
+      ['', L('Động')],
+      ...keys.filter(moving).map((k) => [k, BYL.LOOKS[k].name]),
+      ...(BYL.settings.value.overlayPresets || []).map((p) => ['u:' + p.name, '★ ' + p.name]),
+    ];
     const hex = (h, a) => {
       const n = parseInt(String(h || '#000').slice(1), 16);
       return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
     };
     for (const [key, name] of tiles) {
+      if (!key) {
+        g.append(el('div', 'ghead', name));
+        continue;
+      }
       const look = compose(key, null);
       const t = el('button', 'tile' + (key === cur ? ' on' : ''));
       t.setAttribute('aria-pressed', String(key === cur));
@@ -1265,15 +1280,22 @@ BYL.ui = (() => {
       rest.style.opacity = Math.max(0.35, (look.dim ?? 100) / 100);
       line.style.fontWeight = look.weight;
       if (look.font) line.style.fontFamily = look.font;
-      if (look.strokeW) line.style.textShadow = `0 0 1px ${look.stroke}, 0 0 2px ${look.stroke}`;
+      if (look.edge) line.style.textShadow = `0 0 1px ${look.stroke}, 0 0 2px ${look.edge}, 0 0 3px ${look.edge}`;
+      else if (look.strokeW) line.style.textShadow = `0 0 1px ${look.stroke}, 0 0 2px ${look.stroke}`;
       else if (look.shadow) line.style.textShadow = '0 1px 3px rgba(0,0,0,.8)';
       if (['box', 'pill', 'lines'].includes(look.shape)) {
         line.style.background = hex(look.bg, (look.bgAlpha ?? 60) / 100);
         line.style.borderRadius = look.shape === 'pill' ? '999px' : '4px';
         line.style.padding = '2px 6px';
+      } else if (look.shape === 'block') {
+        line.style.background = hex(look.bg, (look.bgAlpha ?? 100) / 100);
+        line.style.padding = '1px 5px';
+        line.style.boxShadow = `2px 2px 0 ${look.sung}`;
       } else if (look.shape === 'band') prev.style.boxShadow = `inset 0 -22px 0 ${hex(look.bg, (look.bgAlpha ?? 50) / 100)}`;
       line.style.fontSize = Math.round(11 * Math.min(1.25, Math.max(0.8, (look.scale || 100) / 100))) + 'px';
       line.append(sung, rest);
+      // Động: the sample moves its way on hover.
+      if (look.motion && look.motion !== 'none') line.dataset.mo = look.motion;
       prev.append(line);
       t.append(prev, el('span', 'tn', name));
       t.title = name;
@@ -1352,6 +1374,8 @@ BYL.ui = (() => {
       strokeW,
       shadow: !mark && (shape === 'none' || chance(0.4)),
       glow: chance(0.2),
+      edge: '',
+      motion: chance(0.4) ? any(BYL.look.MOTION_KEYS.slice(1)) : 'none',
       shape,
       bg: chance(0.8) ? '#000000' : hsl(hue, 0.5, 0.12),
       bgAlpha: int(45, 80),
@@ -1485,7 +1509,28 @@ BYL.ui = (() => {
     row(L('Giãn chữ'), range('tracking', -5, 30, ''), flag('upper', L('In hoa')));
     row(L('Hiệu ứng'), seg('wipe', [['word', L('Chạy từng chữ')], ['line', L('Sáng cả dòng')]]));
 
-    section(L('Màu'), ['text', 'textGrad', 'dim', 'sung', 'sung2', 'mark', 'stroke', 'sstroke', 'strokeW', 'shadow', 'glow']);
+    section(L('Chuyển động'), ['motion']);
+    {
+      const s = el('select');
+      const none = el('option', '', L('Không'));
+      none.value = 'none';
+      s.append(none);
+      for (const [label, list] of MOTIONS) {
+        const g = el('optgroup');
+        g.label = L(label);
+        for (const [v, t] of list) {
+          const o = el('option', '', L(t));
+          o.value = v;
+          g.append(o);
+        }
+        s.append(g);
+      }
+      s.value = look.motion || 'none';
+      s.addEventListener('change', () => editLook({ motion: s.value }, true));
+      row(L('Kiểu'), s).title = L('Chữ cái chuyển động theo giọng hát, hoặc lần lượt hiện ra khi sang dòng mới');
+    }
+
+    section(L('Màu'), ['text', 'textGrad', 'dim', 'sung', 'sung2', 'mark', 'stroke', 'sstroke', 'strokeW', 'edge', 'shadow', 'glow']);
     row(L('Chưa hát'), color('text', L('Màu chữ chưa hát')), flag('textGrad', L('Ánh bạc')));
     // 0 leaves only the outline: hollow words that fill in as they are sung.
     row(L('Độ rõ'), range('dim', 0, 100)).title = L('Độ rõ của chữ chưa hát (0: chỉ còn viền)');
@@ -1513,6 +1558,17 @@ BYL.ui = (() => {
       mark
     );
     row(L('Viền'), color('stroke', L('Màu viền')), color('sstroke', L('Màu viền khi đã hát')), range('strokeW', 0, 30, ''));
+    const edge = color('edge', L('Màu viền ngoài'));
+    if (!look.edge) edge.value = '#6b4dff';
+    edge.hidden = !look.edge;
+    row(
+      L('Viền ngoài'),
+      toggle(!!look.edge, L('Viền đôi'), (on) => {
+        edge.hidden = !on;
+        editLook({ edge: on ? edge.value : '' }, true);
+      }),
+      edge
+    );
     row(L('Bóng'), flag('shadow', L('Đổ bóng')), flag('glow', L('Phát sáng')));
 
     section(L('Nền'), ['shape', 'bg', 'bgAlpha', ...PAD_KEYS]);
@@ -1521,8 +1577,8 @@ BYL.ui = (() => {
       editLook(Object.fromEntries(PAD_KEYS.map((k) => [k, undefined])), true);
       buildStudio();
     };
-    // Six shapes don't fit as segmented buttons: a list.
-    const shapeSel = pick('shape', [['none', 'Không'], ['box', 'Khung'], ['pill', 'Viên'], ['band', 'Dải ngang'], ['lines', 'Từng dòng'], ['fade', 'Phủ mờ']]);
+    // Seven shapes don't fit as segmented buttons: a list.
+    const shapeSel = pick('shape', [['none', 'Không'], ['box', 'Khung'], ['pill', 'Viên'], ['band', 'Dải ngang'], ['lines', 'Từng dòng'], ['fade', 'Phủ mờ'], ['block', 'Khối từng từ']]);
     shapeSel.addEventListener('change', reshape);
     row(L('Kiểu'), shapeSel);
     if (look.shape !== 'none') {
@@ -3216,6 +3272,10 @@ BYL.ui = (() => {
     return best < 0 ? -1 : best.i;
   };
 
+  // Letters as the eye sees them (a base letter and its marks together).
+  const graphemer = 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+  const letters = (s) => (graphemer ? Array.from(graphemer.segment(s), (x) => x.segment) : Array.from(s));
+
   function wordLine(R, text, cls, track) {
     // Caption speaker marks (">>") never belong on screen, whatever the source.
     text = String(text).replace(/(^|\s)(>>+|&gt;&gt;|»)(?=\s|$)/g, ' ').trim() || '♪';
@@ -3226,6 +3286,11 @@ BYL.ui = (() => {
     // Very long lines (captions, comment paste-ups) shrink a little.
     if (len > 60) line.style.fontSize = Math.max(0.7, 60 / len) + 'em';
     let total = 0;
+    // With a chuyển động the sung line is split into letters, each with its
+    // own wipe, so they can move one by one (CJK lines have no spaces: every
+    // character becomes a letter).
+    const split = track && R.host.dataset.motion && R.host.dataset.motion !== 'none';
+    let n = 0;
     words.forEach((w, i) => {
       if (i === br) {
         line.append(el('br'));
@@ -3235,7 +3300,28 @@ BYL.ui = (() => {
         line.append(document.createTextNode(' '));
         return;
       }
-      const span = el('span', 'w');
+      if (split) {
+        const wd = el('span', 'wd');
+        const word = { span: wd, start: total, end: total + w.length, p: -1, chars: [] };
+        let at = total;
+        for (const g of letters(w)) {
+          const c = el('span', 'w c');
+          c.dataset.t = g;
+          c.style.setProperty('--i', n++);
+          const f = el('span', 'f', g);
+          f.dataset.t = g;
+          f.setAttribute('aria-hidden', 'true');
+          c.append(el('span', 'b', g), f);
+          word.chars.push({ span: c, start: at, end: at + g.length, p: -1 });
+          at += g.length;
+          wd.append(c);
+        }
+        R.words.push(word);
+        total += w.length;
+        line.append(wd);
+        return;
+      }
+      const span = el('span', 'w wd');
       span.dataset.t = w;
       span.append(el('span', 'b', w));
       if (track) {
@@ -3310,14 +3396,24 @@ BYL.ui = (() => {
     // are, or light the whole line at once.
     const whole = currentLook().wipe === 'line';
     const lit = pos.i < 0 ? 0 : whole ? Infinity : wordLit(R, pos) ?? pos.p * (R.total || 1);
-    for (const w of R.words) {
-      const p = Math.round(Math.max(0, Math.min(1, (lit - w.start) / (w.end - w.start))) * 50) * 2;
-      if (p !== w.p) {
-        w.p = p;
-        // Fully sung: open the clip past the right edge so the outline isn't cut.
-        w.span.style.setProperty('--p', p === 100 ? '130%' : p + '%');
-        w.span.classList.toggle('s', p > 0);
+    let last = null;
+    for (const word of R.words) {
+      for (const w of word.chars || [word]) {
+        const p = Math.round(Math.max(0, Math.min(1, (lit - w.start) / (w.end - w.start))) * 50) * 2;
+        if (p !== w.p) {
+          w.p = p;
+          // Fully sung: open the clip past the right edge so the outline isn't cut.
+          w.span.style.setProperty('--p', p === 100 ? '130%' : p + '%');
+          w.span.classList.toggle('s', p > 0);
+        }
+        if (p > 0) last = w.span;
       }
+    }
+    // Đánh máy: the caret sits after the last letter typed.
+    if (R.last !== last) {
+      R.last?.classList.remove('last');
+      last?.classList.add('last');
+      R.last = last;
     }
   }
 

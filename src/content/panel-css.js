@@ -532,6 +532,17 @@ BYL.PANEL_CSS = `
   .tile.on .prev { border-color: var(--primary); }
   .tile.on { color: var(--primary); font-weight: 600; }
   .tile .tn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gallery .ghead { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--fg2); text-transform: uppercase; letter-spacing: .04em; margin: 2px 0 -4px; }
+  /* Động: the sample shows its motion on hover. */
+  .tile:hover .sample[data-mo] { display: inline-block; animation: byl-mo-up .9s cubic-bezier(.2,.8,.2,1) infinite; }
+  .tile:hover .sample[data-mo=pop], .tile:hover .sample[data-mo=bloom], .tile:hover .sample[data-mo=sparkle] { animation-name: byl-mo-pop; }
+  .tile:hover .sample[data-mo=mist], .tile:hover .sample[data-mo=reveal], .tile:hover .sample[data-mo=float], .tile:hover .sample[data-mo=type] { animation-name: byl-mo-fade; animation-duration: 1.2s; }
+  .tile:hover .sample[data-mo=glitch] { animation: byl-mo-glitch .6s steps(1) infinite; }
+  @keyframes byl-mo-up { 0% { transform: translateY(-6px); opacity: 0; } 40%, 100% { transform: none; opacity: 1; } }
+  @keyframes byl-mo-pop { 0%, 100% { transform: scale(1); } 20% { transform: scale(1.2); } }
+  @keyframes byl-mo-fade { 0% { opacity: 0; filter: blur(3px); } 50%, 100% { opacity: 1; filter: none; } }
+  @keyframes byl-mo-glitch { 0% { transform: translateX(-2px) skewX(-10deg); text-shadow: 2px 0 #ff0050, -2px 0 #00f0ff; } 15% { transform: translateX(2px); } 30%, 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .tile:hover .sample[data-mo] { animation: none; } }
   .transpop .row { flex-wrap: wrap; }
   .transpop { width: min(420px, calc(100% - 16px)); }
   .transpop .row.tr { padding-bottom: 0; }

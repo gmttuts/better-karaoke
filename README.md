@@ -24,7 +24,7 @@ Bản 0.29 thiết kế lại panel để **dễ dùng hơn và bớt rối mắ
   - **Cửa sổ nổi**: rê chuột vào phần lời, nút ở góc trên bên phải mở lời trong cửa sổ nổi (Alt P).
   - **Menu ⋯**: Tìm theo tên, Đã xem, Thêm vào bài yêu thích, Tự bật Karaoke khi mở video, Ngôn ngữ giao diện.
   - Giao diện theo màu nền và màu viền của YouTube (sáng / tối), chữ Google Sans Flex, icon thay cho emoji; màu hồng #FF2E63 chỉ dùng cho thứ đang bật hoặc đang phát. Lần đầu dùng, một gợi ý nhỏ chỉ vào nút lời trên video cho tới khi bạn bật nó.
-- **Karaoke trên video** (nút lời trên video ở thanh công cụ, Alt L): chữ đổi màu mượt theo nhịp hát, dùng được khi toàn màn hình, chữ tự to theo kích thước video. Các kiểu chữ có sẵn trong bảng **Kiểu chữ** (nút bảng màu ở thanh công cụ), mỗi kiểu một ô xem trước:
+- **Karaoke trên video** (nút lời trên video ở thanh công cụ, Alt L): chữ đổi màu mượt theo nhịp hát, dùng được khi toàn màn hình, chữ tự to theo kích thước video. Các kiểu chữ có sẵn trong bảng **Kiểu chữ** (nút bảng màu ở thanh công cụ), mỗi kiểu một ô xem trước, chia hai nhóm **Tĩnh** và **Động**. Nhóm Tĩnh:
   - **Karaoke xanh dương** (mặc định) / **Karaoke đỏ**: giống đĩa karaoke Việt, chữ Roboto đậm (đổi sang chữ hẹp karaoke trong 🎨), trắng ánh bạc viền đen; phần đã hát chuyển xanh dương (hoặc đỏ) viền trắng, có bóng đổ, hai dòng so le.
   - **Nổi bật**: một dòng lớn, phần đã hát chuyển màu vàng sang hồng, dòng kế tiếp nhỏ bên dưới.
   - **Khung tối**: khung tối mờ, dễ đọc trên mọi nền video.
@@ -33,8 +33,17 @@ Bản 0.29 thiết kế lại panel để **dễ dùng hơn và bớt rối mắ
   - **Sáng dần**: chữ chưa hát mờ, hát tới đâu sáng trắng tới đó, trên một lớp tối mờ dần (như lời bài hát của Apple Music, Spotify).
   - **Chữ lớn**: một dòng chữ in hoa rất to giữa màn hình, viền đen dày, hát tới đâu vàng tới đó (kiểu video TikTok, Shorts).
   - **Gọn nhẹ**: một dòng nhỏ dạng viên thuốc, ít che video.
+  - **Viền đôi anime**: chữ trắng hai lớp viền (tối trong, tím ngoài) như phụ đề karaoke OP/ED anime, hát tới đâu vàng tới đó.
+  - **Thanh mảnh**: chữ có chân mảnh, giãn rộng, hát tới đâu hồng anh đào tới đó, như MV ballad Nhật.
+  - **Khối màu**: mỗi từ nằm trên một khối trắng có bóng lệch màu hồng (kiểu 文字PV Nhật).
+  - **Neon**: chữ mờ như ống đèn đang tắt, hát tới đâu bật sáng tới đó (hợp video tối).
 
-  - **🎨 Tuỳ chỉnh** (các thẻ Chữ / Màu / Nền / Bố cục): phông chữ, độ đậm, cỡ chữ, giãn chữ, in hoa, màu chữ / màu đã hát (có chuyển màu), độ rõ chữ chưa hát (kéo về 0 thành chữ rỗng), tô nền bút dạ quang, viền, bóng đổ, phát sáng, nền (khung, viên thuốc, dải ngang, từng dòng, phủ mờ) cùng lề trong khung trên / dưới / trái / phải, bố cục (so le, 1 dòng, 2 dòng, 3 dòng), hiệu ứng (chạy từng chữ hoặc sáng cả dòng), khoảng cách mép. Cạnh các thẻ có nút **Ngẫu nhiên** (icon trộn bài: thử ngay một kiểu mới, luôn dễ đọc) và **Mặc định** (về kiểu đang chọn); bên dưới là ô **Lưu preset**: bấm Ngẫu nhiên đến khi ưng rồi lưu thành **preset** riêng, chọn lại trong "Kiểu chữ". **Nháy đúp một thanh trượt** để đưa thông số đó về mặc định của kiểu đang chọn.
+  Nhóm **Động** lấy cảm hứng từ lyric video Nhật, Trung và karaoke anime: dòng đang hát được tách thành từng chữ cái (lời tiếng Trung, Nhật không có dấu cách cũng tách được từng chữ), mỗi chữ cái tự chuyển động.
+  - Chuyển động theo giọng hát: **Nhún** (chữ cái phóng to nhanh khi hát tới rồi lắng dần), **Sóng** (nhấc lên thành gợn sóng), **Toả sáng** (bừng sáng rồi giữ quầng sáng), **Lấp lánh** (toé tia sáng nhỏ), **Hiện theo giọng** (chữ cái chỉ hiện ra khi được hát), **Đánh máy** (gõ ra từng chữ, có con trỏ nhấp nháy).
+  - Chuyển động khi sang dòng mới: **Sương** (chữ cái hiện dần từ trong mờ), **Rơi** (rơi xuống và xoay vào chỗ), **Lật** (lật từ dưới lên), **Kéo giãn** (bay vào bị kéo dài rồi bật về cỡ thật), **Nhiễu** (một nháy nhiễu tách màu), **Mộng** (chữ vàng có chân nổi lên từ làn sương, kiểu MV ballad Trung).
+  - Rê chuột lên ô xem trước để thấy chuyển động. Máy bật "Giảm chuyển động" thì chữ đứng yên.
+
+  - **🎨 Tuỳ chỉnh** (các thẻ Chữ / Chuyển động / Màu / Nền / Bố cục): phông chữ, độ đậm, cỡ chữ, giãn chữ, in hoa, màu chữ / màu đã hát (có chuyển màu), độ rõ chữ chưa hát (kéo về 0 thành chữ rỗng), tô nền bút dạ quang, viền, viền đôi (viền ngoài), bóng đổ, phát sáng, nền (khung, viên thuốc, dải ngang, từng dòng, phủ mờ, khối từng từ) cùng lề trong khung trên / dưới / trái / phải, bố cục (so le, 1 dòng, 2 dòng, 3 dòng), hiệu ứng (chạy từng chữ hoặc sáng cả dòng), chuyển động (ghép một trong 12 chuyển động với bất kỳ kiểu nào), khoảng cách mép. Cạnh các thẻ có nút **Ngẫu nhiên** (icon trộn bài: thử ngay một kiểu mới, luôn dễ đọc) và **Mặc định** (về kiểu đang chọn); bên dưới là ô **Lưu preset**: bấm Ngẫu nhiên đến khi ưng rồi lưu thành **preset** riêng, chọn lại trong "Kiểu chữ". **Nháy đúp một thanh trượt** để đưa thông số đó về mặc định của kiểu đang chọn.
 
   Cặp nút **lên / xuống** (nút đang sáng là vị trí hiện tại) đặt lời ở trên hoặc dưới video để không che chữ có sẵn trong MV. Chỉnh cỡ chữ bằng A− / A+.
 
