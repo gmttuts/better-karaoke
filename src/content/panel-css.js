@@ -454,7 +454,7 @@ BYL.PANEL_CSS = `
   .sa.on .sw::after { left: 17px; top: 1px; width: 14px; height: 14px; background: var(--on-primary); }
   .tools { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0; }
   .byl.notools .tools { display: none; }
-  .dock .lytg { margin-left: auto; }
+  .dock .lytg:not(.ambdock) { margin-left: auto; }
   .tools .grow { flex: 1; }
   /* A long chip ("Lọc giọng 100%", "Tông +2") shrinks with … so 🎙 Hát stays inside the panel. */
   .tools .chip2 { flex: 0 1 auto; min-width: 0; padding: 0 10px; gap: 5px; }

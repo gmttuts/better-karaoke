@@ -504,7 +504,6 @@
   "Màu video toả ra xung quanh": "Warna video berpendar di sekitarnya",
   "Độ sáng": "Kecerahan",
   "Độ lan": "Ukuran",
-  "Màu của video toả ra khắp trang. Chỉnh độ mờ, độ lan và màu trong cửa sổ cài đặt của extension": "Warna video menerangi seluruh halaman. Atur blur, sebaran, dan warna di jendela setelan ekstensi",
   "Độ mờ": "Blur",
   "Độ tương phản": "Kontras",
   "Độ bão hoà": "Saturasi",
@@ -549,4 +548,5 @@
   "Chế độ thường": "Tampilan default",
   "Chế độ rạp": "Mode teater",
   "Toàn màn hình": "Layar penuh",
+  "Ánh sáng nền: màu của video toả ra khắp trang. Chỉnh thêm bằng nút ☀ trên thanh điều khiển video": "Cahaya latar: warna video menerangi seluruh halaman. Setelan lainnya lewat tombol ☀ di bilah kontrol video",
 };

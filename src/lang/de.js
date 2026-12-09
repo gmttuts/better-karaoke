@@ -504,7 +504,6 @@
   "Màu video toả ra xung quanh": "Videofarben leuchten ringsum",
   "Độ sáng": "Helligkeit",
   "Độ lan": "Größe",
-  "Màu của video toả ra khắp trang. Chỉnh độ mờ, độ lan và màu trong cửa sổ cài đặt của extension": "Die Farben des Videos erleuchten die ganze Seite. Unschärfe, Ausbreitung und Farben stellst du im Einstellungsfenster der Erweiterung ein",
   "Độ mờ": "Unschärfe",
   "Độ tương phản": "Kontrast",
   "Độ bão hoà": "Sättigung",
@@ -549,4 +548,5 @@
   "Chế độ thường": "Standardansicht",
   "Chế độ rạp": "Kinomodus",
   "Toàn màn hình": "Vollbild",
+  "Ánh sáng nền: màu của video toả ra khắp trang. Chỉnh thêm bằng nút ☀ trên thanh điều khiển video": "Hintergrundlicht: Die Farben des Videos erhellen die ganze Seite. Weitere Einstellungen über ☀ in der Steuerleiste des Videos",
 };

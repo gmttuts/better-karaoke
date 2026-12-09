@@ -504,7 +504,6 @@
   "Màu video toả ra xung quanh": "Video colours glow around it",
   "Độ sáng": "Brightness",
   "Độ lan": "Size",
-  "Màu của video toả ra khắp trang. Chỉnh độ mờ, độ lan và màu trong cửa sổ cài đặt của extension": "The video's colours light up the whole page. Set blur, spread and colours in the extension's settings window",
   "Độ mờ": "Blur",
   "Độ tương phản": "Contrast",
   "Độ bão hoà": "Saturation",
@@ -549,4 +548,5 @@
   "Chế độ thường": "Default view",
   "Chế độ rạp": "Theater mode",
   "Toàn màn hình": "Fullscreen",
+  "Ánh sáng nền: màu của video toả ra khắp trang. Chỉnh thêm bằng nút ☀ trên thanh điều khiển video": "Ambient light: the video's colours light up the whole page. More settings under ☀ in the video's control bar",
 };

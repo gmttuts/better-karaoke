@@ -504,7 +504,6 @@
   "Màu video toả ra xung quanh": "视频颜色向四周发光",
   "Độ sáng": "亮度",
   "Độ lan": "范围",
-  "Màu của video toả ra khắp trang. Chỉnh độ mờ, độ lan và màu trong cửa sổ cài đặt của extension": "视频的颜色照亮整个页面。模糊、范围和颜色可在扩展的设置窗口中调整",
   "Độ mờ": "模糊",
   "Độ tương phản": "对比度",
   "Độ bão hoà": "饱和度",
@@ -549,4 +548,5 @@
   "Chế độ thường": "默认视图",
   "Chế độ rạp": "影院模式",
   "Toàn màn hình": "全屏",
+  "Ánh sáng nền: màu của video toả ra khắp trang. Chỉnh thêm bằng nút ☀ trên thanh điều khiển video": "背景光：视频的颜色照亮整个页面。更多设置在视频控制栏的 ☀ 按钮中",
 };

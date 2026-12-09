@@ -225,7 +225,7 @@ try {
     // It also waits for the picture: play (muted, so no click is needed).
     await ev(`const v = document.querySelector('#movie_player video'); v.muted = true; await v.play().catch(() => {});`);
     const toggle = () => ev(`
-      const b = [...document.getElementById('byl-panel-host').shadowRoot.querySelectorAll('.menu .mi')].find((x) => /Ánh sáng nền|Ambient light/.test(x.textContent));
+      const b = document.getElementById('byl-panel-host').shadowRoot.querySelector('.dock .ambdock');
       b?.click();
       return !!b;`);
     const wasDark = await ev(`return document.documentElement.hasAttribute('dark')`);
@@ -245,7 +245,7 @@ try {
     const gone = await ev(`return !document.getElementById('byl-ambient')`);
     // The page turns dark while the light is on, and back to what it was.
     const darkBack = await ev(`return document.documentElement.hasAttribute('dark')`);
-    check('Ánh sáng nền bật/tắt từ menu ⋮', found && amb?.shown && amb.wider && amb.lit === true && gone && amb.dark && amb.btn && darkBack === wasDark, JSON.stringify({ found, ...amb, gone, wasDark, darkBack }));
+    check('Ánh sáng nền bật/tắt từ nút dưới panel', found && amb?.shown && amb.wider && amb.lit === true && gone && amb.dark && amb.btn && darkBack === wasDark, JSON.stringify({ found, ...amb, gone, wasDark, darkBack }));
   }
   // 🎙 opens the score window, which connects to this tab.
   await ev(`document.getElementById('byl-panel-host').shadowRoot.querySelector('button.mic').click()`);

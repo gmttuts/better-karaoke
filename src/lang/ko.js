@@ -504,7 +504,6 @@
   "Màu video toả ra xung quanh": "영상 색을 주위로 퍼뜨리기",
   "Độ sáng": "밝기",
   "Độ lan": "범위",
-  "Màu của video toả ra khắp trang. Chỉnh độ mờ, độ lan và màu trong cửa sổ cài đặt của extension": "영상의 색이 페이지 전체를 비춥니다. 흐림, 범위, 색은 확장 프로그램 설정 창에서 조정하세요",
   "Độ mờ": "흐림",
   "Độ tương phản": "대비",
   "Độ bão hoà": "채도",
@@ -549,4 +548,5 @@
   "Chế độ thường": "기본 보기",
   "Chế độ rạp": "극장 모드",
   "Toàn màn hình": "전체 화면",
+  "Ánh sáng nền: màu của video toả ra khắp trang. Chỉnh thêm bằng nút ☀ trên thanh điều khiển video": "배경광: 영상의 색이 페이지 전체를 비춥니다. 자세한 설정은 영상 컨트롤 바의 ☀ 버튼에서",
 };

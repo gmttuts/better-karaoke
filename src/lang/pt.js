@@ -504,7 +504,6 @@
   "Màu video toả ra xung quanh": "As cores do vídeo brilham em volta",
   "Độ sáng": "Brilho",
   "Độ lan": "Tamanho",
-  "Màu của video toả ra khắp trang. Chỉnh độ mờ, độ lan và màu trong cửa sổ cài đặt của extension": "As cores do vídeo iluminam a página inteira. Ajuste desfoque, alcance e cores na janela de configurações da extensão",
   "Độ mờ": "Desfoque",
   "Độ tương phản": "Contraste",
   "Độ bão hoà": "Saturação",
@@ -549,4 +548,5 @@
   "Chế độ thường": "Visualização padrão",
   "Chế độ rạp": "Modo teatro",
   "Toàn màn hình": "Tela cheia",
+  "Ánh sáng nền: màu của video toả ra khắp trang. Chỉnh thêm bằng nút ☀ trên thanh điều khiển video": "Luz de fundo: as cores do vídeo iluminam a página inteira. Mais ajustes em ☀ na barra de controles do vídeo",
 };

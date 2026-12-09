@@ -504,7 +504,6 @@
   "Màu video toả ra xung quanh": "Les couleurs de la vidéo rayonnent autour",
   "Độ sáng": "Luminosité",
   "Độ lan": "Taille",
-  "Màu của video toả ra khắp trang. Chỉnh độ mờ, độ lan và màu trong cửa sổ cài đặt của extension": "Les couleurs de la vidéo illuminent toute la page. Réglez le flou, l'étendue et les couleurs dans la fenêtre des paramètres de l'extension",
   "Độ mờ": "Flou",
   "Độ tương phản": "Contraste",
   "Độ bão hoà": "Saturation",
@@ -549,4 +548,5 @@
   "Chế độ thường": "Vue par défaut",
   "Chế độ rạp": "Mode cinéma",
   "Toàn màn hình": "Plein écran",
+  "Ánh sáng nền: màu của video toả ra khắp trang. Chỉnh thêm bằng nút ☀ trên thanh điều khiển video": "Lumière d'ambiance : les couleurs de la vidéo éclairent toute la page. Plus de réglages via ☀ dans la barre de commandes de la vidéo",
 };

@@ -504,7 +504,6 @@
   "Màu video toả ra xung quanh": "動画の色をまわりに広げる",
   "Độ sáng": "明るさ",
   "Độ lan": "広がり",
-  "Màu của video toả ra khắp trang. Chỉnh độ mờ, độ lan và màu trong cửa sổ cài đặt của extension": "動画の色がページ全体を照らします。ぼかし・広がり・色は拡張機能の設定ウィンドウで調整できます",
   "Độ mờ": "ぼかし",
   "Độ tương phản": "コントラスト",
   "Độ bão hoà": "彩度",
@@ -549,4 +548,5 @@
   "Chế độ thường": "デフォルト表示",
   "Chế độ rạp": "シアターモード",
   "Toàn màn hình": "全画面",
+  "Ánh sáng nền: màu của video toả ra khắp trang. Chỉnh thêm bằng nút ☀ trên thanh điều khiển video": "背景光：動画の色がページ全体を照らします。詳しい設定は動画のコントロールバーの ☀ から",
 };
