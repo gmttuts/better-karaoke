@@ -41,8 +41,8 @@ Better Karaoke
 (Không mở đầu bằng "YouTube" để không bị hiểu là sản phẩm của YouTube; tên cũ "Better YouTube Lyric" dễ bị từ chối vì nhãn hiệu.)
 
 ## Mô tả ngắn (≤ 132 ký tự)
-**vi:** Tìm lời bài hát ngay trên YouTube, hát karaoke trên video, dịch lời, phiên âm, xuất LRC/SRT/ASS.
-**en:** Lyrics right on YouTube: karaoke on the video, translations, romanization, LRC/SRT/ASS export.
+**vi:** Lời bài hát ngay trên YouTube: karaoke trên video, 42 kiểu chữ động, ánh sáng nền, dịch lời, đổi tông, lọc giọng.
+**en:** Lyrics right on YouTube: karaoke on the video, 42 animated styles, ambient light, translations, key change, vocal cut.
 
 ## Mô tả chi tiết · Description
 
