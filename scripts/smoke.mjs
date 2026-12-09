@@ -228,6 +228,7 @@ try {
       const b = [...document.getElementById('byl-panel-host').shadowRoot.querySelectorAll('.menu .mi')].find((x) => /Ánh sáng nền|Ambient light/.test(x.textContent));
       b?.click();
       return !!b;`);
+    const wasDark = await ev(`return document.documentElement.hasAttribute('dark')`);
     const found = await toggle();
     await sleep(2500);
     const amb = await ev(`
@@ -238,11 +239,13 @@ try {
       const c = box.querySelector('canvas');
       let lit = null;
       try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; lit = d.some((x, i) => i % 4 < 3 && x > 40); } catch (e) { lit = 'tainted'; }
-      return { shown: getComputedStyle(box).display !== 'none', wider: r.width > v.getBoundingClientRect().width, lit, ytHidden: getComputedStyle(document.querySelector('#cinematics') || document.body).display === 'none' || !document.querySelector('#cinematics') };`);
+      return { shown: getComputedStyle(box).display !== 'none', wider: r.width > v.getBoundingClientRect().width, lit, ytHidden: getComputedStyle(document.querySelector('#cinematics') || document.body).display === 'none' || !document.querySelector('#cinematics'), dark: document.documentElement.hasAttribute('dark'), btn: !!document.querySelector('#movie_player .byl-amb-btn') };`);
     await toggle();
     await sleep(800);
     const gone = await ev(`return !document.getElementById('byl-ambient')`);
-    check('Ánh sáng nền bật/tắt từ menu ⋮', found && amb?.shown && amb.wider && amb.lit === true && gone, JSON.stringify({ found, ...amb, gone }));
+    // The page turns dark while the light is on, and back to what it was.
+    const darkBack = await ev(`return document.documentElement.hasAttribute('dark')`);
+    check('Ánh sáng nền bật/tắt từ menu ⋮', found && amb?.shown && amb.wider && amb.lit === true && gone && amb.dark && amb.btn && darkBack === wasDark, JSON.stringify({ found, ...amb, gone, wasDark, darkBack }));
   }
   // 🎙 opens the score window, which connects to this tab.
   await ev(`document.getElementById('byl-panel-host').shadowRoot.querySelector('button.mic').click()`);

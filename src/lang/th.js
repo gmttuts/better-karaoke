@@ -514,4 +514,5 @@
   "Phóng to để bỏ viền đen": "ซูมเพื่อตัดขอบดำ",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "วิดีโอที่มีขอบดำอยู่ในภาพ: ซูมให้ภาพเต็มกรอบ (ขอบจะถูกตัด)",
   "Đặt lại": "รีเซ็ต",
+  "Giao diện tối khi bật ánh sáng": "ใช้ธีมมืดเมื่อเปิดแสงพื้นหลัง",
 };

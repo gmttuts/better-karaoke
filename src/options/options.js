@@ -23,6 +23,7 @@ const DEFAULTS = {
   ambientContrast: 100,
   ambientSaturation: 100,
   ambientShadow: 20,
+  ambientDark: true,
   ambientHeader: true,
   ambientBars: false,
 };

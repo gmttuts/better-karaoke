@@ -38,6 +38,7 @@ BYL.DEFAULTS = {
   ambientContrast: 100,
   ambientSaturation: 100,
   ambientShadow: 20, // 0–100, the shadow around the video
+  ambientDark: true, // the page turns dark while the light is on, like the reference's default
   ambientHeader: true, // YouTube's header see-through over the light
   ambientBars: false, // zoom the video until black bars in the picture are gone
 };

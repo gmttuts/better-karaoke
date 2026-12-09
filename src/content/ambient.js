@@ -371,13 +371,69 @@
     }
   }
 
+  // Like the reference (Appearance: Dark): on the watch page with the light on,
+  // the page turns dark; back to light when the light goes or the page changes.
+  let darkened = false;
+  function theme(want) {
+    const isDark = document.documentElement.hasAttribute('dark');
+    if (want && !isDark) {
+      darkened = true;
+      darkTokens(true);
+      BYL.yt.bridge('theme', { dark: true });
+    } else if (!want && darkened) {
+      darkened = false;
+      darkTokens(false);
+      if (isDark) BYL.yt.bridge('theme', { dark: false });
+    }
+  }
+  // A page loaded in the light theme carries a ":root:root" block of colours
+  // that outranks YouTube's own [dark] ones (the Subscribe button turned white
+  // on white). While darkened, the same colours get their [dark] values back.
+  function darkTokens(want) {
+    let css = document.getElementById('byl-amb-dark');
+    if (!want) return css?.remove();
+    if (css) return;
+    const light = new Set();
+    const dark = new Map();
+    const walk = (rules) => {
+      for (const r of rules) {
+        if (!r.selectorText) {
+          if (r.cssRules) walk(r.cssRules);
+          continue;
+        }
+        const sel = r.selectorText;
+        if (sel !== ':root:root' && sel !== '[dark]' && sel !== 'html[dark]') continue;
+        for (const k of r.style) {
+          if (!k.startsWith('--')) continue;
+          if (sel === ':root:root') light.add(k);
+          else dark.set(k, r.style.getPropertyValue(k));
+        }
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      try {
+        walk(sheet.cssRules);
+      } catch {}
+    }
+    const decl = [...light].filter((k) => dark.has(k)).map((k) => `${k}:${dark.get(k)}`);
+    css = document.createElement('style');
+    css.id = 'byl-amb-dark';
+    // Names drawn while the page was light keep a dark colour written inline.
+    css.textContent =
+      `html[dark]:root:root{${decl.join(';')}}` +
+      'html[dark] ytd-watch-flexy #below :is([style*="color: rgb(19, 19, 19)"],[style*="color: rgb(15, 15, 15)"]){color:inherit!important}';
+    document.head.append(css);
+  }
+
   function start() {
+    theme(S().ambientDark !== false);
     if (!root) build();
     place();
     if (!tick) tick = setInterval(place, 400);
   }
 
   function stop() {
+    theme(false);
     clearInterval(tick);
     tick = 0;
     detach();
@@ -417,6 +473,7 @@
     ['ambientShadow', 'Bóng quanh video', 0, 100, 5, 20],
   ];
   const SWITCHES = [
+    ['ambientDark', 'Giao diện tối khi bật ánh sáng', true],
     ['ambientHeader', 'Thanh trên cùng trong suốt', true],
     ['ambientBars', 'Phóng to để bỏ viền đen', false],
   ];

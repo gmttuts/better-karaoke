@@ -212,5 +212,5 @@ BYL.yt = (() => {
     }));
   }
 
-  return { api, config, player, descriptionOf, musicAttrs, basicInfo, comments, search, captionLines, captionText, playerCaptions, transcriptPanel };
+  return { bridge, api, config, player, descriptionOf, musicAttrs, basicInfo, comments, search, captionLines, captionText, playerCaptions, transcriptPanel };
 })();

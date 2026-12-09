@@ -514,4 +514,5 @@
   "Phóng to để bỏ viền đen": "拡大して黒帯を消す",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "映像に黒帯が入っている動画：拡大して枠いっぱいに表示します（端は切れます）",
   "Đặt lại": "リセット",
+  "Giao diện tối khi bật ánh sáng": "背景光の使用中はダークテーマ",
 };

@@ -514,4 +514,5 @@
   "Phóng to để bỏ viền đen": "Zoom to remove black bars",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "For videos with black bars inside the picture: zoom in so the picture fills the frame (cuts off the edges)",
   "Đặt lại": "Reset",
+  "Giao diện tối khi bật ánh sáng": "Dark theme while the light is on",
 };

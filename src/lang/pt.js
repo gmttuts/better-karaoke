@@ -514,4 +514,5 @@
   "Phóng to để bỏ viền đen": "Ampliar para tirar as barras pretas",
   "Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)": "Vídeos com barras pretas dentro da imagem: amplia para a imagem preencher o quadro (corta as bordas)",
   "Đặt lại": "Redefinir",
+  "Giao diện tối khi bật ánh sáng": "Tema escuro com a luz de fundo ligada",
 };

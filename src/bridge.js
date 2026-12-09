@@ -139,6 +139,14 @@
     },
   };
 
+  // Ánh sáng nền turns the page dark the way YouTube's own toggle does: the
+  // attribute, then the header picks its colours again.
+  handlers.theme = ({ dark }) => {
+    document.documentElement.toggleAttribute('dark', !!dark);
+    document.querySelector('ytd-app')?.setMastheadTheme?.();
+    return true;
+  };
+
   window.addEventListener('message', async (e) => {
     if (e.source !== window || e.data?.__byl !== 'req') return;
     const { id, type, payload } = e.data;
