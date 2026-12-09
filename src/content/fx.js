@@ -153,9 +153,11 @@ BYL.particles = (() => {
     if (kind === 'mix') kind = any(MIXED);
     const k = KINDS[kind];
     if (!k || still.matches || !R.fx || !span.isConnected) return;
-    // Near the cap they thin out instead of stopping all at once.
-    const busy = () => Math.random() < (R.fx.childElementCount / CAP) ** 2;
-    if (R.fx.childElementCount >= CAP) return;
+    // Near the cap they thin out instead of stopping all at once. A burst
+    // (a line coming apart, o.burst) is short: it may go past the cap a bit.
+    const cap = o.burst ? CAP * 2 : CAP;
+    const busy = () => !o.burst && Math.random() < (R.fx.childElementCount / CAP) ** 2;
+    if (R.fx.childElementCount >= cap) return;
     const h = R.host.getBoundingClientRect();
     const b = span.getBoundingClientRect();
     if (!b.width) return;
@@ -182,7 +184,8 @@ BYL.particles = (() => {
       }
       return;
     }
-    let n = k.n * f * (o.word ? 2.5 : 1);
+    // o.count: just so many (on average), whatever the kind's own rate.
+    let n = o.count ?? k.n * f * (o.word ? 2.5 : 1);
     while (n > 0) {
       if ((n >= 1 || Math.random() < n) && !busy()) {
         const x = x0 + b.width * (o.word ? Math.random() : k.at[0] + rnd(-0.3, 0.3));

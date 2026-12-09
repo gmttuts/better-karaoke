@@ -3622,8 +3622,11 @@ BYL.ui = (() => {
     // Chuyển câu: the block just shown leaves while the new one comes in.
     const swap = onward && !scroll && R.host.dataset.swap !== 'none' && !still.matches;
     R.nextI = -1;
-    if (swap) swapOut(R);
     ov.classList.remove('sw');
+    if (swap) {
+      ov.classList.remove('dz', 'ltr');
+      swapOut(R);
+    }
     ov.replaceChildren();
     R.soon = R.hold = null;
     R.words = [];
@@ -3763,11 +3766,119 @@ BYL.ui = (() => {
     out.style.top = ob.top - hb.top + 'px';
     out.style.width = ob.width + 'px';
     R.host.shadowRoot.append(out);
-    // Tan thành bụi: each word blows away as dust.
-    if (kind === 'dust') {
-      for (const w of [...out.querySelectorAll('.wd')].slice(0, 10)) BYL.particles.spawn(R, w, 'dust', { amount: 140, dist: 120, size: 100, rand: 50, word: true });
+    for (const l of out.querySelectorAll('.l')) l.classList.remove('in');
+    for (const w of out.querySelectorAll('.soon, .hold')) w.classList.remove('soon', 'hold');
+    let ms = 600;
+    if (kind === 'dust' || kind.startsWith('to-')) ms = dissolve(R, out, kind);
+    setTimeout(() => out.remove(), ms);
+  }
+
+  // Tan thành…: how each letter leaves (em / deg ranges), in what order
+  // (ltr: a wave from the left, rand, center: from the middle out), what it
+  // gives off (p, n per letter) and how (white: turns white, glow).
+  const DZ = {
+    dust: { p: 'dust', order: 'ltr', x: [1.2, 2.6], y: [-1.2, -0.2], r: [-40, 40], s: [0.2, 0.5], b: 0.25, n: 6, size: 260, dist: 150 },
+    snow: { p: 'snow', order: 'rand', x: [-0.15, 0.15], y: [0.15, 0.4], r: [-10, 10], s: [0.5, 0.8], b: 0.08, n: 2, white: true },
+    note: { p: 'note', order: 'ltr', x: [-0.2, 0.2], y: [-0.9, -0.4], r: [-25, 25], s: [0.2, 0.5], b: 0, n: 0.6 },
+    petal: { p: 'petal', order: 'rand', x: [-0.3, 0.7], y: [0.25, 0.6], r: [-100, 100], s: [0.5, 0.8], b: 0.04, n: 0.8 },
+    heart: { p: 'heart', order: 'center', x: [-0.2, 0.2], y: [-0.8, -0.3], r: [-15, 15], s: [0.2, 0.4], b: 0, n: 0.5 },
+    bubble: { p: 'bubble', order: 'rand', x: [-0.1, 0.1], y: [-0.5, -0.2], r: [0, 0], s: [1.4, 1.7], b: 0.06, n: 0.6 },
+    ember: { p: 'ember', order: 'rand', x: [-0.25, 0.25], y: [-0.7, -0.2], r: [0, 0], s: [0.7, 0.9], b: 0.12, n: 1.6, glow: true },
+    stardust: { p: 'stardust', order: 'rand', x: [-0.1, 0.1], y: [-0.15, 0.15], r: [-90, 90], s: [0, 0.15], b: 0, n: 1, glow: true },
+    confetti: { p: 'confetti', order: 'center', out: [0.5, 1.3], y: [-0.8, 0], r: [-200, 200], s: [0.6, 0.9], b: 0, n: 0.9 },
+    feather: { p: 'feather', order: 'rand', x: [-0.4, 0.4], y: [0.15, 0.45], r: [-35, 35], s: [0.7, 0.9], b: 0.05, n: 0.3, slow: true },
+    firework: { p: 'firework', order: 'center', out: [0.3, 0.8], y: [-0.4, 0.4], r: [0, 0], s: [1.2, 1.5], b: 0.12, glow: true, words: true },
+  };
+  const ZTO = { 'to-snow': 'snow', 'to-note': 'note', 'to-petal': 'petal', 'to-heart': 'heart', 'to-bubble': 'bubble', 'to-ember': 'ember', 'to-star': 'stardust',
+    'to-confetti': 'confetti', 'to-feather': 'feather', 'to-firework': 'firework' };
+
+  // The sung line (and its translation) split into letters, each one off on
+  // its own; returns how long it takes (ms).
+  function dissolve(R, out, kind) {
+    let p = kind === 'dust' ? 'dust' : ZTO[kind];
+    // Tan theo hạt bay đang chọn: the particles of the look (dust if none).
+    const own = kind === 'to-fx';
+    if (own) p = R.host.dataset.fx && R.host.dataset.fx !== 'none' ? R.host.dataset.fx : 'dust';
+    const z = DZ[p] || DZ.dust;
+    out.classList.add('dz');
+    R.ov.classList.add('dz');
+    R.ov.classList.toggle('ltr', z.order === 'ltr');
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    // Words become letters, each keeping the wipe as it was.
+    const all = [];
+    for (const line of out.querySelectorAll('.l.cur, .l.tr')) {
+      const cur = line.classList.contains('cur');
+      for (const w of [...line.querySelectorAll('.w')]) {
+        if (w.classList.contains('c') && w.parentElement.classList.contains('wd')) {
+          all.push({ w, cur });
+          continue;
+        }
+        const t = w.dataset.t || w.textContent;
+        const gs = letters(t);
+        if (gs.length < 2) {
+          all.push({ w, cur });
+          continue;
+        }
+        const wp = parseFloat(w.style.getPropertyValue('--p'));
+        const box = el('span', 'wd');
+        gs.forEach((g, i) => {
+          const c = el('span', [...w.classList].filter((k) => k !== 'wd' && k !== 'c').join(' '));
+          c.dataset.t = g;
+          c.append(el('span', 'b', g));
+          if (w.querySelector('.f')) {
+            const f = el('span', 'f', g);
+            f.dataset.t = g;
+            c.append(f);
+            if (!isNaN(wp)) {
+              const lp = wp >= 100 ? 1 : Math.max(0, Math.min(1, (wp / 100) * gs.length - i));
+              c.style.setProperty('--p', lp >= 1 ? '130%' : Math.round(lp * 100) + '%');
+              c.style.setProperty('--pf', lp);
+            }
+          }
+          box.append(c);
+          all.push({ w: c, cur });
+        });
+        w.replaceWith(box);
+      }
     }
-    setTimeout(() => out.remove(), 600);
+    // Too many letters (a caption paste-up): whole words go instead.
+    const list = all.length > 90 ? [...out.querySelectorAll('.l.cur .wd, .l.tr .wd')].map((w) => ({ w, cur: !!w.closest('.cur') })) : all;
+    const ob = out.getBoundingClientRect();
+    const T = 0.22; // the wave, s
+    const dur = z.slow ? 0.5 : 0.34;
+    const dir = own ? R.host.dataset.fxdir : 'auto';
+    let last = 0;
+    const burst = [];
+    for (const { w, cur } of list) {
+      const b = w.getBoundingClientRect();
+      const fx = ob.width ? (b.left + b.width / 2 - ob.left) / ob.width : 0.5;
+      const at = z.order === 'ltr' ? fx * T : z.order === 'center' ? Math.abs(fx - 0.5) * 2 * T : Math.random() * T;
+      const s = w.style;
+      const x = z.out ? Math.sign(fx - 0.5 || 1) * rnd(...z.out) : rnd(...z.x);
+      s.setProperty('--zx', x.toFixed(2) + 'em');
+      s.setProperty('--zy', rnd(...z.y).toFixed(2) + 'em');
+      s.setProperty('--zr', rnd(...z.r).toFixed(0) + 'deg');
+      s.setProperty('--zs', rnd(...z.s).toFixed(2));
+      s.setProperty('--zb', z.b + 'em');
+      if (z.white) s.setProperty('--zsat', 0), s.setProperty('--zl', 3);
+      if (z.glow) s.setProperty('--zl', 1.8);
+      s.setProperty('--zd', dur + 's');
+      s.setProperty('--dl', at.toFixed(3) + 's');
+      last = Math.max(last, at);
+      if (cur && b.width) burst.push({ w, at });
+    }
+    // What each letter gives off, as it goes (fireworks: a few words burst).
+    if (!still.matches) {
+      if (z.words) {
+        const words = [...out.querySelectorAll('.l.cur .wd')];
+        const step = Math.max(1, Math.ceil(words.length / 4));
+        words.forEach((w, i) => i % step === 0 && setTimeout(() => BYL.particles.spawn(R, w, 'firework', { lineEnd: true, burst: true, amount: 120 }), (i / words.length) * T * 1000));
+      } else {
+        const each = Math.min(z.n || 1, 170 / Math.max(1, burst.length));
+        for (const { w, at } of burst) setTimeout(() => BYL.particles.spawn(R, w, p, { count: each, burst: true, word: true, dir, size: z.size || 110, dist: z.dist || 100, rand: 60 }), at * 1000);
+      }
+    }
+    return (last + dur) * 1000 + 80;
   }
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 

@@ -79,7 +79,9 @@ BYL.look = (() => {
   // always has), or the old block leaves while the new one comes in, each
   // its own way so they never sit on top of each other.
   const SWAPS = [['none', 'Tức thì'], ['fade', 'Mờ dần'], ['up', 'Đẩy lên'], ['left', 'Trượt ngang'], ['zoom', 'Phóng to'], ['blur', 'Nhòe'], ['flip', 'Lật'],
-    ['wipe', 'Quét đi'], ['dust', 'Tan thành bụi']];
+    ['wipe', 'Quét đi'], ['dust', 'Tan thành bụi'], ['to-snow', 'Tan thành tuyết'], ['to-note', 'Hoá nốt nhạc'], ['to-petal', 'Rụng thành hoa'],
+    ['to-heart', 'Hoá trái tim'], ['to-bubble', 'Vỡ thành bong bóng'], ['to-ember', 'Hoá đom đóm'], ['to-star', 'Vỡ thành sao'], ['to-confetti', 'Nổ pháo giấy'],
+    ['to-feather', 'Hoá lông vũ'], ['to-firework', 'Nổ pháo hoa'], ['to-fx', '✨ Tan theo hạt bay đang chọn']];
   // Chữ thường trắng viền đen; chữ đã hát đổi màu và đổi viền sang trắng, bóng
   // đổ tối phía dưới giữ chữ đọc được trên mọi nền.
   BYL.LOOKS = {
@@ -292,8 +294,18 @@ BYL.look = (() => {
     :host([data-swap=wipe]) .ov.sw { animation: byl-i-wipe .3s .2s cubic-bezier(.16,1,.3,1) both; }
     @keyframes byl-o-wipe { from { clip-path: inset(-30% -10%); } to { clip-path: inset(-30% -10% -30% 105%); } }
     @keyframes byl-i-wipe { from { clip-path: inset(-30% 105% -30% -10%); } to { clip-path: inset(-30% -10%); } }
-    :host([data-swap=dust]) .ov.out { animation: byl-o-fade .35s ease-in both; }
-    :host([data-swap=dust]) .ov.sw { animation: byl-i-fade .25s .15s ease-out both; }
+    /* Tan thành…: the sung line comes apart letter by letter (.dz, each with
+       its own way out in --zx/--zy/--zr/--zs, its turn in --dl), each letter
+       giving off particles as it goes; the other lines just fade. The new
+       block comes in behind the wave. */
+    .ov.out.dz .l:not(.cur):not(.tr) { animation: byl-o-fade .15s ease-in both; }
+    .ov.out .wd, .ov.out .w > * { animation: none !important; }
+    .ov.out.dz .w { display: inline-block; animation: byl-dz var(--zd, .4s) var(--dl, 0s) cubic-bezier(.45,0,.9,.6) both !important; }
+    @keyframes byl-dz {
+      30% { filter: blur(0) saturate(var(--zsat, 1)) brightness(var(--zl, 1)); }
+      to { opacity: 0; transform: translate(var(--zx, 0), var(--zy, 0)) rotate(var(--zr, 0deg)) scale(var(--zs, 1)); filter: blur(var(--zb, 0)) saturate(var(--zsat, 1)) brightness(var(--zl, 1)); } }
+    .ov.sw.dz { animation: byl-i-dz .28s .32s ease-out both; }
+    @keyframes byl-i-dz { from { opacity: 0; transform: translateY(.15em); } }
     /* Chuyển màu: the gradient on its own layer over the sung word, like the
        silver sheen: on the word itself its outline would cover the colours. */
     :host([data-grad]) .w .f::after { content: attr(data-t); position: absolute; left: 0; top: 0; -webkit-text-stroke: 0;
