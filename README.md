@@ -2,6 +2,15 @@
 
 Extension Chrome giúp hát karaoke ngay trên YouTube: tự tìm lời bài hát cho video đang xem, chạy lời theo nhạc, hiện chữ to trên video, và tìm nhanh bản karaoke của bài, tất cả trong cùng một khung hình.
 
+## Có gì mới ở 0.30
+
+- **Ánh sáng nền**: màu của video toả ra khắp trang, tự bật khi cập nhật (kèm lời giới thiệu "Mới", tắt bằng một chạm), độ lan mặc định tối đa.
+- **Kiểu chữ động**: 42 kiểu (thêm KTV, Douyin, Cổ phong, Che lộ, Chớp sáng, Tụ lại), 17 hiệu ứng chữ, mép tô mềm hoặc vệt sáng.
+- **Hạt bay** ra từ chữ đang hát, chọn hướng, số lượng, cỡ hạt; **Chuyển câu** tức thì như cũ hoặc mờ dần, đẩy lên, lật…, hay câu cũ tan thành bụi, tuyết, nốt nhạc.
+- Cho lời Nhật, Hàn, Trung: phông đúng ngôn ngữ, chữ dọc, cuộn 3 dòng, màu theo ca sĩ; tự tăng tương phản, hiệu ứng chỉ ở điệp khúc, tự giảm hạt khi máy chậm.
+
+Chi tiết từng phần ở mục Kiểu chữ và Ánh sáng nền bên dưới.
+
 ## Có gì mới ở 0.29
 
 Bản 0.29 thiết kế lại panel để **dễ dùng hơn và bớt rối mắt**, mọi tính năng vẫn giữ nguyên.

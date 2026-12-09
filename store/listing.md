@@ -1,16 +1,18 @@
 # Chrome Web Store listing
 
 Ảnh (chụp lại trên YouTube bằng `node scripts/store-shots.mjs`, rồi dựng bằng `node scripts/store-assets.mjs`):
-- Ảnh chụp 1280×800, tải lên theo ngôn ngữ của trang: `vi/1-hero.png` …
-  `vi/5-studio.png` (tiếng Việt), `en/1-hero.png` … `en/5-studio.png` (English).
-  Nguồn: `mockups.html` dựng quanh ảnh chụp thật trên YouTube ở `shots/`
-  (kiểu chữ: bản 0.29; panel: bản 0.29):
-  9 kiểu chữ ở chế độ rạp (`style-*`, 1280 rộng), panel ở chế độ Hát với
-  文A Dịch lời (tiếng Việt / tiếng Tây Ban Nha) (`panel-*`), thanh Hát cùng với lọc giọng và tông +2 (`sing-*`), bảng Kiểu chữ 🎨 với một
-  kiểu tự chỉnh (`studio-*`), các ảnh panel 1440 rộng; tất cả chụp ở độ nét 2x.
+- Ảnh chụp 1280×800 (Store nhận tối đa 5), tải lên theo ngôn ngữ của trang, theo thứ tự:
+  `1-hero`, `2-effects` (kiểu chữ động, hạt bay, chuyển câu), `3-ambient` (Ánh sáng nền),
+  `4-karaoke`, `5-sound`; bộ `vi/` cho tiếng Việt, `en/` cho English.
+  Nguồn: `mockups.html` dựng quanh ảnh chụp thật trên YouTube ở `shots/` (tất cả bản 0.30):
+  kiểu chữ ở chế độ rạp (`style-*`), kiểu chữ động bắt giữa câu với hạt đang bay và một câu
+  đang tan thành bụi (`fx-*`) (1280 rộng); panel ở chế độ Hát với 文A Dịch lời (tiếng Việt /
+  tiếng Tây Ban Nha) (`panel-*`), thanh Hát cùng với lọc giọng và tông +2 (`sing-*`), bảng
+  Kiểu chữ 🎨 (`studio-*`, không còn nằm trong 5 ảnh), Ánh sáng nền trên giao diện tối
+  (`ambient-*`) (1440 rộng); tất cả chụp ở độ nét 2x.
 - Ô quảng cáo nhỏ 440×280 (bắt buộc, là "thumbnail" trong danh sách Store): `promo-440x280.png`. Store chỉ cho một ô dùng chung mọi ngôn ngữ; `vi/promo-440x280.png` là bản chữ tiếng Việt nếu muốn dùng thay.
 - Ô quảng cáo và marquee được vẽ trong **`design-kit.html`** (mở bằng trình duyệt) quanh icon mới: đổi ngôn ngữ, xuất PNG 1×–8× hoặc SVG, hoặc lưu tất cả thành .zip; `node scripts/store-assets.mjs` cũng lưu sẵn các bản PNG 1× và 2×. Nộp Store thì dùng 1×.
-- Ảnh marquee 1400×560 (tuỳ chọn): `vi/marquee-1400x560.png`, `en/marquee-1400x560.png`.
+- Ảnh marquee 1400×560 (tuỳ chọn): cũng **dùng chung mọi ngôn ngữ** như ô quảng cáo (đổi ở bản Tiếng Việt là đổi luôn bản English). Tải `en/marquee-1400x560.png`; `vi/marquee-1400x560.png` để dùng nơi khác. Chỉ ảnh chụp (screenshots) là tách riêng được theo ngôn ngữ.
 - Icon 128×128: `../icons/icon128.png`. Bản gốc 1000×1000: `icon-source-1000.png` (các cỡ 16/32 cắt sát khuôn mặt cho dễ nhìn).
 - `2x/` giữ bản gấp đôi của mọi ảnh (2560×1600, 880×560, 2800×1120) để xem
   trên màn hình retina hoặc dùng nơi khác. **Không tải `2x/` lên Store**: Store
@@ -52,7 +54,9 @@ Mở một video nhạc trên YouTube là có lời bài hát ở cột bên ph�
 • 🎤 Karaoke trên video: chữ đổi màu theo nhịp hát, cả khi toàn màn hình và trên YouTube Shorts. Tô theo từng chữ khi có thời gian từng chữ. Bật tắt bằng nút 🎤 ngay trên thanh điều khiển của YouTube.
 • 🧭 Panel gọn với 3 chế độ: Hát · Chỉnh lời · Karaoke (các bản karaoke của bài trên YouTube). Ưu tiên lời có thời gian khớp với bài hát; ★ chọn bản tiêu biểu cho từng video.
 • 🎛 Thanh Hát cùng ở cuối panel: tốc độ, lọc giọng, tông và nút 🎙 Hát luôn trong tầm tay; bảng Kiểu chữ có ảnh xem trước từng kiểu.
-• 🎨 9 kiểu chữ có sẵn, 6 kiểu nền, chỉnh màu, viền, phông, lề… bấm 🎲 để thử kiểu ngẫu nhiên, ↺ để về mặc định, lưu thành preset, ghim 📌 kiểu riêng cho từng kênh.
+• 🎨 42 kiểu chữ có sẵn, cả kiểu chuyển động như KTV, Douyin, Cổ phong, Neon: chữ nhún, lật, rơi, mực loang; chỉnh màu, viền, phông, nền, bố cục (cả chữ dọc cho lời Nhật, Trung)… bấm 🎲 để thử kiểu ngẫu nhiên, ↺ để về mặc định, lưu thành preset, ghim 📌 kiểu riêng cho từng kênh.
+• ✨ Hạt bay ra từ chữ đang hát: hoa anh đào, trái tim, tuyết, nốt nhạc, pháo giấy, pháo hoa… Chuyển câu theo ý bạn: mờ dần, đẩy lên, lật, hoặc câu cũ tan thành bụi, tuyết, nốt nhạc khi sang câu mới.
+• 🌈 Ánh sáng nền: màu của video toả ra khắp trang như đèn hắt sau màn hình, chỉnh độ lan, độ sáng ngay trên thanh điều khiển video.
 • ⏱ Gõ nhịp bằng phím Space, 📍 ghim dòng đang hát để sửa lệch từng đoạn, ✏️ đặt giờ bắt đầu / kết thúc từng dòng theo video, ⇆ so sánh hai bản lời và lấy từng dòng.
 • 🎚 Đổi tông (nâng / hạ nửa cung, không đổi tốc độ), 🎤 Lọc giọng ca sĩ để hát trên bài gốc, ⏩ đổi tốc độ từ 0,25× đến 3×, chạy ngay trên máy.
 • ⬇ Xuất file LRC / SRT / ASS (phụ đề karaoke đúng kiểu chữ, ghép cứng được vào video của bạn) với đúng thời gian bạn đã canh; ☁ chia sẻ lên LRCLIB (chỉ khi bạn xác nhận).
@@ -76,7 +80,9 @@ Open a music video on YouTube and the lyrics appear in the right column, with th
 • 🎤 Karaoke on the video: words change colour as they are sung, in full screen and on YouTube Shorts too. Word-by-word when the timing allows. Turn it on and off with the 🎤 button on YouTube's own control bar.
 • 🧭 A tidy panel with three modes: Sing · Edit · Karaoke (karaoke versions of the song on YouTube). Lyrics timed to the song come first; ★ pick the featured version for each video.
 • 🎛 A Sing along bar at the bottom of the panel keeps speed, vocal cut, key and the 🎙 Sing button at hand; the Styles picker previews every look.
-• 🎨 9 built-in styles, 6 background shapes, colours, outline, font, padding… roll 🎲 for a random look, ↺ to go back, save it as a preset, or pin 📌 one per channel.
+• 🎨 42 built-in styles, moving ones too like KTV, Douyin, Gufeng and Neon: letters bounce, flip, drop, spread like ink; colours, outline, font, background, layout (vertical text for Japanese and Chinese too)… roll 🎲 for a random look, ↺ to go back, save it as a preset, or pin 📌 one per channel.
+• ✨ Particles fly off the words being sung: cherry petals, hearts, snow, notes, confetti, fireworks… Line changes your way: fade, push up, flip, or the old line turns to dust, snow or notes as the next one comes.
+• 🌈 Ambient light: the video's colours glow across the page like a lamp behind the screen; set the spread and brightness right on the video's control bar.
 • ⏱ Tap along with Space, 📍 pin the line being sung to fix one part of the song, ✏️ set each line's start and end from the video, ⇆ compare two versions and take lines from either.
 • 🎚 Change the key (semitones up / down, same speed), 🎤 cut the singer's voice to sing over the original, ⏩ change the speed from 0.25× to 3×, all on your device.
 • ⬇ Export LRC / SRT / ASS files (styled karaoke subtitles you can burn into your own video) with your timing; ☁ share them on LRCLIB (only after you confirm).
@@ -92,12 +98,18 @@ No ads, no data collection. Open source: https://github.com/gmttuts/better-karao
 
 ☕ If Better Karaoke is useful to you, you can support the developer at: https://buymeacoffee.com/gmttuts
 
-## Có gì mới · What's new (0.29.0)
+## Có gì mới · What's new (0.30.0)
 Store không có ô ghi chú phiên bản; đoạn này để dán vào GitHub Release, bài
-giới thiệu, hoặc đầu phần mô tả nếu muốn. (0.28.0 chưa từng được nộp, nên bản
-trên Store sẽ nhảy thẳng từ bản cũ lên 0.29.0: gộp cả hai.)
+giới thiệu, hoặc đầu phần mô tả nếu muốn. (0.28.0 và 0.29.0 chưa từng được nộp,
+nên bản trên Store sẽ nhảy thẳng từ bản cũ lên 0.30.0: gộp cả ba.)
 
 **vi:**
+• 🌈 Ánh sáng nền: màu video toả ra khắp trang; tự bật khi cập nhật (tắt bằng một chạm), chỉnh bằng nút mặt trời trên thanh điều khiển video.
+• ✨ Kiểu chữ động: 42 kiểu, thêm KTV, Douyin, Cổ phong, Che lộ, Chớp sáng, Tụ lại; 17 hiệu ứng chữ, mép tô mềm hoặc vệt sáng như máy KTV.
+• Hạt bay ra từ chữ đang hát (hoa, tim, tuyết, nốt nhạc, pháo hoa…), chọn hướng bay, số lượng, cỡ hạt.
+• Chuyển câu: tức thì như cũ, hoặc mờ dần, đẩy lên, lật… hay câu cũ tan thành bụi, tuyết, nốt nhạc.
+• Cho lời Nhật, Hàn, Trung: phông đúng ngôn ngữ, chữ dọc, cuộn 3 dòng, màu theo ca sĩ, dòng dịch đặt trên hoặc dưới.
+• Thông minh hơn: tự tăng tương phản trên video sáng, hiệu ứng chỉ ở điệp khúc, tự giảm hạt khi máy chậm.
 • Giao diện mới: icon thay cho emoji, phông Google Sans Flex, panel gọn hơn.
 • Thanh Hát cùng ở cuối panel: tốc độ, lọc giọng, tông và nút 🎙 Hát; bật / tắt bằng một công tắc.
 • Bảng Kiểu chữ có ảnh xem trước từng kiểu, tuỳ chỉnh 🎨 và ghim 📌 theo kênh ở cùng chỗ.
@@ -108,6 +120,12 @@ trên Store sẽ nhảy thẳng từ bản cũ lên 0.29.0: gộp cả hai.)
 • Icon mới.
 
 **en:**
+• 🌈 Ambient light: the video's colours glow across the page; turned on with the update (off in one tap), tuned with the sun button in the video's control bar.
+• ✨ Moving styles: 42 in all, new KTV, Douyin, Gufeng, Cover, Flash and Gather; 17 text motions, a soft or glinting KTV-style wipe edge.
+• Particles fly off the words being sung (petals, hearts, snow, notes, fireworks…), with direction, amount and size.
+• Line change: instant as before, or fade, push up, flip… or the old line turns to dust, snow or notes.
+• For Japanese, Korean and Chinese lyrics: the right fonts, vertical text, a 3-line scroll, colours by singer, the translation above or below.
+• Smarter: more contrast on bright videos, effects on the chorus only, fewer particles when the device slows down.
 • New look: icons instead of emoji, Google Sans Flex, a tidier panel.
 • A Sing along bar at the bottom of the panel: speed, vocal cut, key and the 🎙 Sing button, behind one switch.
 • The Styles picker previews every look, with 🎨 customise and 📌 pin per channel in the same place.

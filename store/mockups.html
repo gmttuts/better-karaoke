@@ -5,7 +5,8 @@
 <title>Store mockups</title>
 <!-- Chrome Web Store images built around real screenshots of the extension on
      YouTube (store/shots/*.png). Rendered by scripts/store-assets.mjs:
-     ?scene=hero|styles|karaoke|sound|studio|promo|marquee&lang=vi|en
+     ?scene=hero|effects|ambient|karaoke|sound|styles|studio|promo|marquee&lang=vi|en
+     (the Store takes five: hero, effects, ambient, karaoke, sound)
      shots/style-*.png are 1280 wide (theater, dark); panel-, sing-, studio-*.png
      are 1440 wide (default layout, light). -->
 <style>
@@ -76,9 +77,15 @@
       soundH: 'Hát trên <em>bài gốc</em>',
       soundS: 'Không cần bản karaoke: đổi tông và lọc giọng ca sĩ ngay trong trình duyệt.',
       soundC: [['🎚 Đổi tông', 'Nâng, hạ nửa cung mà không đổi tốc độ. Nhớ riêng cho từng video.'], ['🎤 Lọc giọng', 'Giảm rõ giọng ca sĩ, giữ lại tiếng đàn, trống và bass. Kéo thanh để chỉnh mức.'], ['🎙 Chấm điểm', 'Hát vào micro, mỗi dòng có điểm: đủ lời, đúng nốt.'], ['⬇ Xuất LRC · SRT · ASS', 'Phụ đề karaoke đúng kiểu chữ, ghép cứng vào video của bạn.']],
+      fxH: 'Chữ <em>chuyển động</em>, hạt bay theo lời',
+      fxS: '42 kiểu có sẵn. Hoa, tim, tuyết, pháo hoa bay ra từ chữ đang hát; câu cũ tan thành bụi khi sang câu mới.',
+      fxN: { ktv: 'KTV', bounce: 'Douyin', gufeng: 'Cổ phong', hearts: 'Trái tim bay', fireworks: 'Pháo hoa cuối câu', 'swap-dust': 'Chuyển câu: tan thành bụi' },
+      ambH: 'Ánh sáng nền: <em>màu video toả khắp trang</em>',
+      ambS: 'Như đèn hắt sau màn hình, màu đổi theo từng cảnh của video.',
+      ambC: [['🌈 Theo màu video', 'Lấy màu từ khung hình, chuyển mượt khi cảnh đổi.'], ['☀ Chỉnh ngay trên video', 'Nút mặt trời trên thanh điều khiển: độ lan, độ sáng, độ mờ.'], ['🔘 Một chạm', 'Bật hay tắt bằng nút dưới panel lời bài hát.']],
       tag: 'Lời bài hát & karaoke ngay trên YouTube',
       promoSing: ['Hát karaoke', ' trên YouTube'],
-      promoPills: ['🎤 Karaoke trên video', '🎨 9 kiểu chữ', '🎚 Tông · Lọc giọng', '🌐 12 ngôn ngữ'],
+      promoPills: ['🎤 Karaoke trên video', '🎨 42 kiểu chữ động', '🎚 Tông · Lọc giọng', '🌐 12 ngôn ngữ'],
       names: { red: 'Karaoke đỏ', classic: 'Karaoke xanh dương', focus: 'Nổi bật', box: 'Khung tối', captions: 'Phụ đề YouTube', cinema: 'Dải điện ảnh', mini: 'Gọn nhẹ', fade: 'Sáng dần', big: 'Chữ lớn' },
     },
     en: {
@@ -96,9 +103,15 @@
       soundH: 'Sing over <em>the original</em>',
       soundS: 'No karaoke version needed: change the key and cut the vocals right in your browser.',
       soundC: [['🎚 Change the key', 'Semitones up or down at the same speed, remembered per video.'], ['🎤 Vocal cut', 'Turns the singer well down, keeps the band, drums and bass. Slide to set how much.'], ['🎙 Scoring', 'Sing into your mic and get a mark for every line.'], ['⬇ Export LRC · SRT · ASS', 'Styled karaoke subtitles to burn into your own video.']],
+      fxH: 'Lyrics that <em>move</em>, with particles',
+      fxS: '42 built-in styles. Petals, hearts, snow and fireworks fly off the words; the old line turns to dust as the next comes.',
+      fxN: { ktv: 'KTV', bounce: 'Douyin', gufeng: 'Gufeng brush', hearts: 'Flying hearts', fireworks: 'Fireworks at the line end', 'swap-dust': 'Line change: turn to dust' },
+      ambH: 'Ambient light: <em>the video glows around the page</em>',
+      ambS: 'Like a lamp behind the screen, its colour follows every scene.',
+      ambC: [['🌈 Follows the video', 'Colours taken from the picture, easing from scene to scene.'], ['☀ Tune it on the video', 'The sun button in the control bar: spread, brightness, blur.'], ['🔘 One tap', 'On or off from the button under the lyrics panel.']],
       tag: 'Song lyrics & karaoke right on YouTube',
       promoSing: ['Sing along', ' on YouTube'],
-      promoPills: ['🎤 Karaoke on video', '🎨 9 styles', '🎚 Key · Vocal cut', '🌐 12 languages'],
+      promoPills: ['🎤 Karaoke on video', '🎨 42 animated styles', '🎚 Key · Vocal cut', '🌐 12 languages'],
       names: { red: 'Karaoke red', classic: 'Karaoke blue', focus: 'Spotlight', box: 'Dark box', captions: 'YouTube captions', cinema: 'Cinema band', mini: 'Compact', fade: 'Fade in', big: 'Big words' },
     },
   }[lang];
@@ -110,7 +123,7 @@
   };
   const brand = '<div class="brand"><img src="icon-source-1000.png" style="border-radius:22%">Better Karaoke</div>';
   // A window onto part of a 1280×800 screenshot: (x, y, w, h) of the source shown at `scale`.
-  const crop = (src, x, y, w, h, scale, full = src.startsWith('style-') ? 1280 : 1440) =>
+  const crop = (src, x, y, w, h, scale, full = /^(style|fx)-/.test(src) ? 1280 : 1440) =>
     `<div class="crop" style="width:${w * scale}px;height:${h * scale}px"><img src="shots/${src}.png" style="width:${full * scale}px;left:${-x * scale}px;top:${-y * scale}px"></div>`;
   // The default layout at 1440 wide: video and panel.
   const PANEL = [1021, 68, 388];
@@ -135,6 +148,16 @@
     const keys = ['red', 'focus', 'box', 'cinema', 'fade', 'big'];
     html = `<div class="stage">${brand}<h1>${T.stylesH}</h1><p class="sub" style="margin-bottom:22px">${T.stylesS}</p>
       <div class="grid">${keys.map((k) => `<div class="tile">${crop('style-' + k, 212, 100, 840, 586, 374 / 840)}<b>${T.names[k]}</b></div>`).join('')}</div></div>`;
+  } else if (scene === 'effects') {
+    const keys = ['ktv', 'bounce', 'gufeng', 'hearts', 'fireworks', 'swap-dust'];
+    html = `<div class="stage">${brand}<h1>${T.fxH}</h1><p class="sub" style="margin-bottom:22px">${T.fxS}</p>
+      <div class="grid">${keys.map((k) => `<div class="tile">${crop('fx-' + k, 212, 150, 840, 536, 374 / 840)}<b>${T.fxN[k]}</b></div>`).join('')}</div></div>`;
+  } else if (scene === 'ambient') {
+    html = `<div class="stage">${brand}<h1>${T.ambH}</h1><p class="sub" style="margin-bottom:22px">${T.ambS}</p>
+      <div style="display:flex;gap:26px;align-items:flex-start">
+        <div class="frame" style="width:880px">${crop('ambient-' + lang, 0, 0, 1440, 900, 880 / 1440)}</div>
+        <div class="cards" style="flex:1">${T.ambC.map(([b, s]) => `<div class="card"><b style="font-size:18px">${b}</b><span>${s}</span></div>`).join('')}</div>
+      </div></div>`;
   } else if (scene === 'karaoke') {
     html = `<div class="stage">${brand}<h1>${T.karaH}</h1><p class="sub">${T.karaS}</p>
       <div class="frame" style="width:${1264 * 0.84}px;margin:0 auto">${crop('style-classic', 0, 56, 1264, 630, 0.84)}</div>

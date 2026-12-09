@@ -1,5 +1,5 @@
 // Renders the Chrome Web Store images in headless Chrome:
-//   store/{vi,en}/1-hero.png … 5-studio.png (1280×800) from store/mockups.html,
+//   store/{vi,en}/1-hero.png … 5-sound.png (1280×800) from store/mockups.html,
 //   around the real screenshots in store/shots/. (The promo tile and the
 //   marquee come from store/design-kit.html, drawn there and saved here too.)
 // Each page is drawn at twice the size from the 2× screenshots, kept in
@@ -43,7 +43,7 @@ try {
   const { result: { sessionId } } = await send('Target.attachToTarget', { targetId, flatten: true });
   const shots = [];
   for (const lang of ['vi', 'en'])
-    for (const [i, scene] of ['hero', 'styles', 'karaoke', 'sound', 'studio'].entries())
+    for (const [i, scene] of ['hero', 'effects', 'ambient', 'karaoke', 'sound'].entries())
       shots.push(['mockups', `scene=${scene}&lang=${lang}`, 1280, 800, `${lang}/${i + 1}-${scene}`]);
   // The promo tile and the marquee are vector now: saved from store/design-kit.html.
   for (const dir of ['vi', 'en', '2x/vi', '2x/en']) mkdirSync(join(root, 'store', dir), { recursive: true });

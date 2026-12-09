@@ -5,7 +5,10 @@
 //   panel-<lang>.png     🎤 Hát with 文A Dịch lời (vi → Tiếng Việt, en → Español), lyrics on the video and 🎤 on the player
 //   sing-<lang>.png      🎤 Hát with the key up 2 and the vocal cut on
 //   studio-<lang>.png    🎨 open with a look of one's own   (1440 wide)
-//   node scripts/store-shots.mjs [styles] [panels]     (both by default)
+//   fx-<key>.png         the moving styles caught mid-line, particles in the
+//                        air, and a line coming apart (Chuyển câu), 1280 wide
+//   ambient-<lang>.png   Ánh sáng nền on, dark theme (1440 wide)
+//   node scripts/store-shots.mjs [styles] [panels] [effects] [ambient]   (all by default)
 // Needs the network; skips the ads. Muted, headless, profiles thrown away.
 import { spawn } from 'child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'fs';
@@ -20,6 +23,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const want = process.argv.slice(2);
 const doStyles = !want.length || want.includes('styles');
 const doPanels = !want.length || want.includes('panels');
+const doEffects = !want.length || want.includes('effects');
+const doAmbient = !want.length || want.includes('ambient');
 
 // One headless Chrome with the extension, its own throwaway profile.
 async function browser(width, height) {
@@ -89,7 +94,8 @@ async function browser(width, height) {
     await sleep(400);
     rmSync(profile, { recursive: true, force: true });
   };
-  return { evaluate, setStorage, cookies, go, click, shot, close, cs: () => cs };
+  const raw = (method, params = {}) => send(method, params, sessionId);
+  return { evaluate, setStorage, cookies, go, click, shot, close, raw, cs: () => cs };
 }
 
 const R = `document.getElementById('byl-panel-host').shadowRoot`;
@@ -230,6 +236,127 @@ if (doPanels)
       await sleep(300);
       await b.evaluate(at(SHORT));
       await b.shot('studio-' + lang);
+    } finally {
+      await b.close();
+    }
+  }
+
+// Plays from t0 for ms (stepping on if headless playback stalls), then stops
+// every animation where it is: particles stay in the air for the shot.
+const playFor = (t0, ms) => `(async () => {
+  const v = document.querySelector('#movie_player video');
+  v.currentTime = ${t0};
+  await new Promise((r) => setTimeout(r, 900));
+  v.play().catch(() => {});
+  const end = Date.now() + ${ms};
+  let last = v.currentTime;
+  while (Date.now() < end) {
+    await new Promise((r) => setTimeout(r, 100));
+    if (v.currentTime === last) v.currentTime += 0.1;
+    last = v.currentTime;
+  }
+  ${STOP}
+  return v.currentTime;
+})()`;
+// Stops the video and every animation of the lyrics right here, in the page
+// (a round trip out would let them run on).
+const STOP = `v.pause(); document.getElementById('byl-overlay-host').shadowRoot.getAnimations().forEach((a) => a.pause());`;
+const OV = `document.getElementById('byl-overlay-host').shadowRoot`;
+const freeze = () => sleep(300);
+const thaw = (b) => b.evaluate(`(${OV}.querySelectorAll('.fx > *, .ov.out').forEach((n) => n.remove()), true)`);
+// A select of the 🎨 studio, found by one of its options.
+const studioSet = (opt, value) => `(async () => {
+  ${R}.querySelector('button.setbtn').click();
+  await new Promise((x) => setTimeout(x, 300));
+  [...${R}.querySelectorAll('.setpop button')].find((b) => b.title.startsWith('Tuỳ chỉnh màu') || /^Customi/.test(b.title)).click();
+  await new Promise((x) => setTimeout(x, 400));
+  const s = [...${R}.querySelectorAll('.studio select')].find((s) => s.querySelector('option[value="${opt}"]'));
+  s.value = '${value}';
+  s.dispatchEvent(new Event('change'));
+  await new Promise((x) => setTimeout(x, 200));
+  ${closePops};
+  return s.value;
+})()`;
+// Hạt bay at Nhiều, so they read in a still.
+const lots = `(async () => {
+  ${R}.querySelector('button.setbtn').click();
+  await new Promise((x) => setTimeout(x, 300));
+  [...${R}.querySelectorAll('.setpop button')].find((b) => b.title.startsWith('Tuỳ chỉnh màu') || /^Customi/.test(b.title)).click();
+  await new Promise((x) => setTimeout(x, 400));
+  const b = [...${R}.querySelectorAll('.studio button')].find((b) => b.textContent.trim() === 'Nhiều');
+  b?.click();
+  await new Promise((x) => setTimeout(x, 200));
+  ${closePops};
+  return !!b;
+})()`;
+// The line before LINE ends about here: play over it to catch the change.
+const BEFORE = 54.5;
+const FX = [['ktv', 1500], ['bounce', 1300], ['gufeng', 1500], ['confetti', 1700], ['hearts', 1700], ['fireworks', 3300]];
+const SWAP = [['neon', 'dust'], ['notes', 'to-note'], ['snow', 'to-snow']];
+
+if (doEffects) {
+  const b = await browser(1280, 800);
+  try {
+    await b.setStorage({ ...BASE, uiLang: 'vi' }, { overlayLook: null, channelStyles: {} });
+    await b.cookies([['PREF', 'f6=400&hl=en'], ['wide', '1']]);
+    await b.go(VIDEO);
+    console.log('  lyrics:', await b.evaluate(PREP.replace('HIDE_CONTROLS', 'true')));
+    for (const [k, ms] of FX) {
+      await b.evaluate(look(k));
+      console.log('  ' + k, 'Nhiều:', await b.evaluate(lots));
+      await b.evaluate(playFor(LINE - 1.4, ms));
+      await freeze(b);
+      await b.shot('fx-' + k);
+      await thaw(b);
+    }
+    // Chuyển câu: the sung line caught coming apart.
+    for (const [k, sw] of SWAP) {
+      await b.evaluate(look(k));
+      console.log('  swap', sw, await b.evaluate(studioSet('zoom', sw)));
+      const got = await b.evaluate(`(async () => {
+        const v = document.querySelector('#movie_player video');
+        v.currentTime = ${BEFORE};
+        await new Promise((r) => setTimeout(r, 900));
+        v.play().catch(() => {});
+        let last = v.currentTime;
+        for (let i = 0; i < 120; i++) {
+          await new Promise((r) => setTimeout(r, 50));
+          const out = ${OV}.querySelector('.ov.out');
+          if (out) {
+            out.remove = () => {};
+            await new Promise((r) => setTimeout(r, ${sw === 'dust' ? 220 : 170}));
+            ${STOP}
+            return true;
+          }
+          if (v.currentTime === last) v.currentTime += 0.05;
+          last = v.currentTime;
+        }
+        return false;
+      })()`);
+      await freeze(b);
+      if (got) await b.shot('fx-swap-' + sw);
+      else console.log('  ✗ no line change caught for', sw);
+      await thaw(b);
+      await b.evaluate(studioSet('zoom', 'none'));
+    }
+  } finally {
+    await b.close();
+  }
+}
+
+if (doAmbient)
+  for (const lang of (process.env.SHOT_LANGS || 'vi,en').split(',')) {
+    const b = await browser(1440, 900);
+    try {
+      await b.setStorage({ ...BASE, uiLang: lang, ambient: true, overlayStyle: 'sakura' }, { overlayLook: null, channelStyles: {}, ambientIntro: 'seen' });
+      await b.cookies([['PREF', 'f6=400&hl=en'], ['wide', '0']]);
+      await b.go(VIDEO);
+      await b.evaluate(PREP.replace('HIDE_CONTROLS', 'true'));
+      await b.evaluate(playFor(LINE - 1.4, 1600));
+      await freeze(b);
+      await sleep(600);
+      await b.shot('ambient-' + lang);
+      await thaw(b);
     } finally {
       await b.close();
     }
