@@ -675,6 +675,6 @@ BYL.PANEL_CSS = `
   .colhead .again:hover { color: var(--fg); }
 
   /* Ánh sáng nền: the panel lets the light through, like YouTube's boxes. */
-  :host-context(html.byl-amb) .byl { background: rgba(255,255,255,.72); backdrop-filter: blur(24px); }
-  :host-context(html.byl-amb[dark]) .byl { background: rgba(15,15,15,.55); }
+  :host-context(html.byl-amb) .byl { background: rgb(255 255 255 / calc(var(--byl-amb-panel, .55) * 1.3)); backdrop-filter: blur(24px); }
+  :host-context(html.byl-amb[dark]) .byl { background: rgb(15 15 15 / var(--byl-amb-panel, .55)); }
 `;

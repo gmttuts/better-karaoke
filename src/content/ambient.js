@@ -16,19 +16,16 @@
 //    films) are found from a small copy of the frame: the light takes its
 //    colours from inside them, and "Phóng to để bỏ viền đen" zooms the video
 //    until they are gone.
-// Off in fullscreen, on Shorts and while the tab is hidden; nothing is drawn
-// while the video is paused.
+// The settings and their defaults: src/ambient-config.js. Off on Shorts and
+// while the tab is hidden; nothing is drawn while the video is paused.
 (() => {
-  const EDGE = 0.12; // each canvas is this much larger than the one above it
   const INNER = 2; // canvases smaller than the video (they brighten its edge)
-  const FADE_START = 0.15; // the fade to the page colour starts this far out
-  const FADE_POWER = 16 / (35 * 0.64); // and rises this steeply
-  const CW = 128; // canvas width; the blur hides the low resolution
 
   let root = null; // #byl-ambient: the layer under the page
   let glow = null; // blurred and filtered: holds the canvases
   let fade = null; // the fade to the page colour, over the glow
   let shade = null; // the shadow around the video
+  let noise = null; // "Chống sọc màu": a little grain over the fade
   let source = null; // the frame, drawn once and copied to every level
   let sg = null;
   let levels = []; // [{ c, g }] largest first (smaller ones paint on top)
@@ -48,9 +45,18 @@
   let readable = true;
 
   const S = () => BYL.settings.value;
-  const num = (k, d, lo, hi) => Math.max(lo, Math.min(hi, Number(S()[k] ?? d) || 0));
+  const DEF = BYL.ambientDefaults();
+  const num = (k, lo, hi) => Math.max(lo, Math.min(hi, Number(S()[k] ?? DEF[k]) || 0));
+  const flag = (k) => (S()[k] ?? DEF[k]) !== false;
   const on = () => S().enabled !== false && !!S().ambient && location.pathname === '/watch';
   const dark = () => document.documentElement.hasAttribute('dark');
+  const html = document.documentElement;
+  // Each canvas is this much larger than the one above it ("Cỡ viền").
+  const edge = () => num('ambientEdge', 2, 30) / 100;
+  // Canvas width; the blur hides the low resolution.
+  const cw = () => Math.max(32, Math.round((128 * num('ambientRes', 25, 200)) / 100));
+  const view = () =>
+    document.fullscreenElement ? 'ambientInFullscreen' : document.querySelector('ytd-watch-flexy[theater]') ? 'ambientInTheater' : 'ambientInNormal';
 
   function build() {
     root = document.createElement('div');
@@ -61,11 +67,13 @@
     fade = document.createElement('canvas');
     fade.className = 'byl-amb-fade';
     fade.width = fade.height = 256;
+    noise = document.createElement('div');
+    noise.className = 'byl-amb-noise';
     shade = document.createElement('div');
     shade.className = 'byl-amb-shade';
-    root.append(glow, fade, shade);
+    root.append(glow, fade, noise, shade);
     source = document.createElement('canvas');
-    source.width = CW;
+    source.width = cw();
     source.height = 72;
     sg = source.getContext('2d', { alpha: false });
 
@@ -73,9 +81,11 @@
     css.id = 'byl-ambient-css';
     css.textContent = `
       #byl-ambient { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; overflow: clip;
-        pointer-events: none; user-select: none; opacity: 0; transition: opacity 1.5s ease-out; }
+        pointer-events: none; user-select: none; opacity: 0; transition: opacity var(--byl-amb-fadein, 1.5s) ease-out; }
+      #byl-ambient.fixed { position: fixed; height: 100vh; }
       #byl-ambient.lit { opacity: 1; }
       #byl-ambient > * { position: absolute; }
+      .byl-amb-noise { mix-blend-mode: soft-light; background-size: 128px; }
       .byl-amb-glow canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: center; }
       html.byl-amb #page-manager.ytd-app { position: relative; z-index: 1; }
       html.byl-amb ytd-app { background: #fff !important; }
@@ -91,14 +101,17 @@
       html.byl-amb.byl-amb-head #masthead-container.ytd-app::after { display: none; }
       /* White words keep their edges on bright light: a faint shadow (dark
          theme only; on the light theme a halo smears dark text). */
-      html.byl-amb[dark] #page-manager.ytd-app { text-shadow: 0 0 2px rgba(0,0,0,.35); }
-      html.byl-amb .html5-video-player { text-shadow: none; }`;
+      html.byl-amb[dark] #page-manager.ytd-app { text-shadow: 0 0 2px rgba(0,0,0,var(--byl-amb-text,.35)); }
+      html.byl-amb:not([dark]) #page-manager.ytd-app { text-shadow: 0 0 2px rgba(255,255,255,var(--byl-amb-text,.35)); }
+      html.byl-amb .html5-video-player { text-shadow: none; }
+      html.byl-amb.byl-amb-noscroll { scrollbar-width: none; }
+      html.byl-amb.byl-amb-noscroll::-webkit-scrollbar { display: none; }`;
     document.head.append(css);
   }
 
   // Spread → how many canvases: one per EDGE step out, plus the inner ones.
   function relevel() {
-    const want = Math.max(2, Math.round(num('ambientSpread', 50, 0, 400) / 100 / EDGE) + INNER + 1);
+    const want = Math.max(2, Math.round(num('ambientSpread', 0, 400) / 100 / edge()) + INNER + 1);
     if (levels.length === want) return;
     while (levels.length > want) levels.shift().c.remove();
     while (levels.length < want) {
@@ -111,14 +124,15 @@
   }
 
   function place() {
-    if (!on() || document.fullscreenElement || document.hidden) return hide();
+    if (!on() || document.hidden || !flag(view())) return hide();
     const player = BYL.playerEl();
     const v = player?.querySelector('video');
     const content = document.querySelector('ytd-app #content');
     if (!v || !content) return hide();
     if (v !== video) attach(v);
     if (root.parentElement !== content) content.prepend(root);
-    zoom(v);
+    const radius = parseFloat(getComputedStyle(BYL.isShorts() ? player : document.getElementById('ytd-player') || player).borderRadius) || 0;
+    const inset = zoom(v, radius);
     // The picture: the video inside the player (zoomed, it overflows), and
     // within it the part without bars.
     const p = player.getBoundingClientRect();
@@ -128,26 +142,35 @@
     // Before the first play YouTube keeps the <video> out of sight above the
     // player and shows the thumbnail: no light until the picture is there.
     if (vr.width < 50 || !v.videoWidth || cx < p.left || cx > p.right || cy < p.top || cy > p.bottom) return hide();
+    // The part shown: inside the player, inside the zoom's clip, without bars.
     const pic = {
-      left: Math.max(p.left, vr.left + crop.l * vr.width),
-      top: Math.max(p.top, vr.top + crop.t * vr.height),
-      right: Math.min(p.right, vr.left + crop.r * vr.width),
-      bottom: Math.min(p.bottom, vr.top + crop.b * vr.height),
+      left: Math.max(p.left, vr.left + Math.max(crop.l, inset) * vr.width),
+      top: Math.max(p.top, vr.top + Math.max(crop.t, inset) * vr.height),
+      right: Math.min(p.right, vr.left + Math.min(crop.r, 1 - inset) * vr.width),
+      bottom: Math.min(p.bottom, vr.top + Math.min(crop.b, 1 - inset) * vr.height),
     };
     root.style.display = '';
+    // "Đứng yên khi cuộn trang": the layer stays on the screen, the light where
+    // it would be with the page at the top.
+    const fixed = S().ambientFixed === true;
+    root.classList.toggle('fixed', fixed);
     const o = root.getBoundingClientRect();
     const x = Math.round(pic.left - o.left);
-    const y = Math.round(pic.top - o.top);
+    const y = Math.round(pic.top - (fixed ? -window.scrollY : o.top));
     const w = Math.round(pic.right - pic.left);
     const h = Math.round(pic.bottom - pic.top);
     if (w < 50 || h < 30) return hide();
-    document.documentElement.classList.add('byl-amb');
-    document.documentElement.classList.toggle('byl-amb-head', S().ambientHeader !== false);
+    html.classList.add('byl-amb');
+    html.classList.toggle('byl-amb-head', flag('ambientHeader'));
+    html.classList.toggle('byl-amb-noscroll', S().ambientHideScrollbar === true);
+    html.style.setProperty('--byl-amb-text', (num('ambientTextShadow', 0, 100) / 100).toFixed(2));
+    html.style.setProperty('--byl-amb-panel', (num('ambientPanel', 0, 100) / 100).toFixed(2));
+    root.style.setProperty('--byl-amb-fadein', num('ambientFadeIn', 0, 5) + 's');
     relevel();
 
     // Each level larger by the same number of pixels on every side.
     const steps = levels.length - INNER - 1;
-    const step = (EDGE * Math.max(w, h)) / 2; // px added per side per level
+    const step = (edge() * Math.max(w, h)) / 2; // px added per side per level
     for (let i = 0; i < levels.length; i++) {
       const pos = levels.length - 1 - i - INNER; // largest first
       const sx = 1 + (2 * step * pos) / w;
@@ -157,40 +180,56 @@
     const reach = step * Math.max(0, steps); // how far past the picture the light goes
     const box = { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' };
     Object.assign(glow.style, box);
-    const blur = Math.round(h * 0.0025 * num('ambientBlur', 30, 0, 100));
+    const blur = Math.round(h * 0.0025 * num('ambientBlur', 0, 100));
     const f = [`blur(${blur}px)`];
     for (const [k, name] of [['ambientBrightness', 'brightness'], ['ambientContrast', 'contrast'], ['ambientSaturation', 'saturate']]) {
-      const val = num(k, 100, 0, 200);
+      const val = num(k, 0, 200);
       if (val !== 100) f.push(`${name}(${val}%)`);
     }
     glow.style.filter = f.join(' ');
+    // "Hướng ánh sáng": a side turned off is cut at the picture's edge (the
+    // video hides the cut).
+    const side = (k) => (flag(k) ? '-100000px' : '0');
+    const cut = ['ambientTop', 'ambientRight', 'ambientBottom', 'ambientLeft'].map(side);
+    glow.style.clipPath = cut.every((c) => c !== '0') ? '' : `inset(${cut.join(' ')})`;
 
     // The fade covers the light from just past the picture to its far edge
     // (and the blur past that).
     const pad = reach + blur * 2;
     Object.assign(fade.style, { left: x - pad + 'px', top: y - pad + 'px', width: w + 2 * pad + 'px', height: h + 2 * pad + 'px' });
     drawFade(w, h, pad, reach);
+    const grain = num('ambientNoise', 0, 100);
+    if (grain) {
+      if (!noise.style.backgroundImage) noise.style.backgroundImage = `url(${grainUrl()})`;
+      for (const k of ['left', 'top', 'width', 'height']) noise.style[k] = fade.style[k];
+    }
+    noise.style.display = grain ? '' : 'none';
+    noise.style.opacity = ((grain / 100) * 0.6).toFixed(2);
 
-    const shadow = num('ambientShadow', 20, 0, 100);
+    const shadow = num('ambientShadow', 0, 100);
+    const shadowA = num('ambientShadowOpacity', 0, 100) / 100;
     Object.assign(shade.style, box, {
-      display: shadow ? '' : 'none',
-      boxShadow: `0 0 ${Math.round((h * shadow) / 300)}px ${Math.round((h * shadow) / 1200)}px rgba(0,0,0,${dark() ? 0.6 : 0.35})`,
-      borderRadius: getComputedStyle(player).borderRadius,
+      display: shadow && shadowA ? '' : 'none',
+      boxShadow: `0 0 ${Math.round((h * shadow) / 300)}px ${Math.round((h * shadow) / 1200)}px rgba(0,0,0,${(shadowA * (dark() ? 1 : 0.6)).toFixed(2)})`,
+      borderRadius: radius + 'px',
     });
 
-    const ch = Math.max(8, Math.round((CW * (crop.b - crop.t) * v.videoHeight) / ((crop.r - crop.l) * v.videoWidth)));
-    if (source.height !== ch) {
-      source.height = ch;
+    const W = cw();
+    const ch = Math.max(8, Math.round((W * (crop.b - crop.t) * v.videoHeight) / ((crop.r - crop.l) * v.videoWidth)));
+    if (source.width !== W || source.height !== ch) {
+      [source.width, source.height] = [W, ch];
       fresh = true;
     }
-    for (const l of levels) if (l.c.width !== CW || l.c.height !== ch) [l.c.width, l.c.height] = [CW, ch];
+    for (const l of levels) if (l.c.width !== W || l.c.height !== ch) [l.c.width, l.c.height] = [W, ch];
     if (v.paused || v.ended || fresh) draw(v, true);
   }
 
   // The fade to the page colour: clear over the picture and just past it,
   // then rising to solid at the far edge, on all four sides.
   function drawFade(w, h, pad, reach) {
-    const key = [w, h, pad, reach, dark()].join();
+    const FADE_START = num('ambientFadeStart', 0, 100) / 100; // the fade starts this far out
+    const FADE_POWER = 16 / (num('ambientFadeCurve', 1, 100) * 0.64); // and rises this steeply
+    const key = [w, h, pad, reach, dark(), FADE_START, FADE_POWER].join();
     if (key === fadeKey) return;
     fadeKey = key;
     const N = 256;
@@ -203,7 +242,7 @@
       if (d <= 0) return 0;
       if (reach <= 0) return 1;
       const t = Math.min(1, d / reach);
-      return t <= FADE_START ? 0 : Math.pow((t - FADE_START) / (1 - FADE_START), FADE_POWER);
+      return t <= FADE_START ? 0 : FADE_START >= 1 ? 1 : Math.pow((t - FADE_START) / (1 - FADE_START), FADE_POWER);
     };
     const ax = new Float32Array(N);
     const ay = new Float32Array(N);
@@ -224,6 +263,22 @@
     g.putImageData(img, 0, 0);
   }
 
+  // Grey grain, made once: soft-light over the fade breaks up its bands.
+  let grain = '';
+  function grainUrl() {
+    if (grain) return grain;
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    const img = g.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) {
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.random() * 255;
+      img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return (grain = c.toDataURL());
+  }
+
   function hide() {
     if (root) {
       root.style.display = 'none';
@@ -231,19 +286,24 @@
     }
     drawn = false;
     unzoom();
-    document.documentElement.classList.remove('byl-amb', 'byl-amb-head');
+    html.classList.remove('byl-amb', 'byl-amb-head', 'byl-amb-noscroll');
   }
 
   // "Phóng to để bỏ viền đen": the video grows until the bars leave the
-  // player (the player cuts off what spills over).
-  function zoom(v) {
+  // player; "Cỡ video" shrinks it inside the player, the light around it.
+  // Scaled, Chrome no longer rounds it with the player's corners, so the clip
+  // rounds it (in the video's own pixels: divided by the scale).
+  function zoom(v, radius) {
     const z = S().ambientBars ? Math.min(1.5, 1 / Math.min(crop.r - crop.l, crop.b - crop.t)) : 1;
-    const want = z > 1.01 ? `scale(${z.toFixed(3)})` : '';
-    if (v.style.transform === want) return;
-    v.style.transform = want;
-    // Cut to its own box, so the bars don't spill over the light beside it
-    // (theater mode's bands).
-    v.style.clipPath = want ? `inset(${(((1 - 1 / z) / 2) * 100).toFixed(2)}%)` : '';
+    const s = z * (num('ambientVideoScale', 50, 100) / 100);
+    const scaled = Math.abs(s - 1) > 0.005;
+    const want = scaled ? `scale(${s.toFixed(3)})` : '';
+    // Cut to its own box, so the bars don't spill over the light beside it.
+    const inset = z > 1.01 ? (1 - 1 / z) / 2 : 0;
+    const clip = scaled ? `inset(${(inset * 100).toFixed(2)}% round ${(radius / s).toFixed(1)}px)` : '';
+    if (v.style.transform !== want) v.style.transform = want;
+    if (v.style.clipPath !== clip) v.style.clipPath = clip;
+    return inset; // of the video's box on each side
   }
   function unzoom() {
     if (video && /scale/.test(video.style.transform)) video.style.transform = video.style.clipPath = '';
@@ -257,7 +317,8 @@
       if (full || performance.now() - probed > 1500) bars(v);
       const vw = v.videoWidth;
       const vh = v.videoHeight;
-      sg.globalAlpha = full || fresh ? 1 : 0.4;
+      // "Chuyển động mượt": how much of the last frame stays.
+      sg.globalAlpha = full || fresh ? 1 : 1 - (num('ambientSmooth', 0, 100) / 100) * 0.9;
       sg.drawImage(v, crop.l * vw, crop.t * vh, (crop.r - crop.l) * vw, (crop.b - crop.t) * vh, 0, 0, source.width, source.height);
       for (const l of levels) l.g.drawImage(source, 0, 0);
       fresh = false;
@@ -317,6 +378,8 @@
     // pixel is noise. Step past the soft edge.
     const cut = (n, size) => (n < 2 ? 0 : (n + 2) / size);
     const next = { l: cut(l, PW), t: cut(t, PH), r: 1 - cut(PW - 1 - r, PW), b: 1 - cut(PH - 1 - b, PH) };
+    if (!flag('ambientBarsDetect')) [next.t, next.b] = [0, 1];
+    if (!flag('ambientSideBarsDetect')) [next.l, next.r] = [0, 1];
     if (next.r - next.l < 0.3 || next.b - next.t < 0.3) return;
     if (Object.keys(next).some((k) => Math.abs(next[k] - crop[k]) > 0.01)) {
       crop = next;
@@ -325,13 +388,14 @@
     }
   }
 
-  // At most ~30 frames a second, and only when the video has a new one.
+  // At most "Giới hạn khung hình" frames a second, and only when the video
+  // has a new one.
   function loop(v) {
     if (!v.requestVideoFrameCallback) return;
     const step = (now) => {
       if (v !== video) return;
       frameCb = v.requestVideoFrameCallback(step);
-      if (now - last < 33) return;
+      if (now - last < 1000 / num('ambientFps', 15, 60) - 4) return;
       last = now;
       draw(v);
     };
@@ -371,30 +435,32 @@
     }
   }
 
-  // Like the reference (Appearance: Dark): on the watch page with the light on,
-  // the page turns dark; back to light when the light goes or the page changes.
-  let darkened = false;
+  // "Giao diện khi bật ánh sáng", like the reference's Appearance (theme):
+  // on the watch page with the light on, the page turns dark (or light); back
+  // to YouTube's own theme when the light goes or the page changes.
+  let themed = null; // YouTube's theme before we changed it (true = dark)
   function theme(want) {
-    const isDark = document.documentElement.hasAttribute('dark');
-    if (want && !isDark) {
-      darkened = true;
-      darkTokens(true);
-      BYL.yt.bridge('theme', { dark: true });
-    } else if (!want && darkened) {
-      darkened = false;
-      darkTokens(false);
-      if (isDark) BYL.yt.bridge('theme', { dark: false });
+    const isDark = html.hasAttribute('dark');
+    const to = want === 'dark' ? true : want === 'light' ? false : themed;
+    if (to === null || to === isDark) {
+      if (want !== 'dark' && want !== 'light') themed = null;
+      return;
     }
+    if (themed === null) themed = isDark;
+    const back = to === themed;
+    tokens(back ? null : to);
+    if (back) themed = null;
+    BYL.yt.bridge('theme', { dark: to });
   }
-  // A page loaded in the light theme carries a ":root:root" block of colours
-  // that outranks YouTube's own [dark] ones (the Subscribe button turned white
-  // on white). While darkened, the same colours get their [dark] values back.
-  function darkTokens(want) {
-    let css = document.getElementById('byl-amb-dark');
-    if (!want) return css?.remove();
-    if (css) return;
-    const light = new Set();
-    const dark = new Map();
+  // A page loaded in one theme carries a ":root:root" block of colours that
+  // outranks YouTube's own [dark] / [light] ones (the Subscribe button turned
+  // white on white). While switched, the same colours get the other values.
+  function tokens(toDark) {
+    document.getElementById('byl-amb-theme')?.remove();
+    if (toDark === null) return;
+    const keys = new Set();
+    const to = new Map();
+    const from = toDark ? ['[dark]', 'html[dark]'] : [':root', '[light]', 'html[light]'];
     const walk = (rules) => {
       for (const r of rules) {
         if (!r.selectorText) {
@@ -402,11 +468,11 @@
           continue;
         }
         const sel = r.selectorText;
-        if (sel !== ':root:root' && sel !== '[dark]' && sel !== 'html[dark]') continue;
+        if (sel !== ':root:root' && !from.includes(sel)) continue;
         for (const k of r.style) {
           if (!k.startsWith('--')) continue;
-          if (sel === ':root:root') light.add(k);
-          else dark.set(k, r.style.getPropertyValue(k));
+          if (sel === ':root:root') keys.add(k);
+          else if (r.style.getPropertyValue(k).trim() !== 'initial') to.set(k, r.style.getPropertyValue(k));
         }
       }
     };
@@ -415,31 +481,33 @@
         walk(sheet.cssRules);
       } catch {}
     }
-    const decl = [...light].filter((k) => dark.has(k)).map((k) => `${k}:${dark.get(k)}`);
-    css = document.createElement('style');
-    css.id = 'byl-amb-dark';
-    // Names drawn while the page was light keep a dark colour written inline.
+    const decl = [...keys].filter((k) => to.has(k)).map((k) => `${k}:${to.get(k)}`);
+    const css = document.createElement('style');
+    css.id = 'byl-amb-theme';
+    // Names drawn in the old theme keep its colour written inline.
+    const inline = toDark ? ['rgb(19, 19, 19)', 'rgb(15, 15, 15)'] : ['rgb(241, 241, 241)', 'rgb(255, 255, 255)'];
+    const sel = toDark ? 'html[dark]' : 'html:not([dark])';
     css.textContent =
-      `html[dark]:root:root{${decl.join(';')}}` +
-      'html[dark] ytd-watch-flexy #below :is([style*="color: rgb(19, 19, 19)"],[style*="color: rgb(15, 15, 15)"]){color:inherit!important}';
+      `${sel}:root:root{${decl.join(';')}}` +
+      `${sel} ytd-watch-flexy #below :is(${inline.map((c) => `[style*="color: ${c}"]`).join(',')}){color:inherit!important}`;
     document.head.append(css);
   }
 
   function start() {
-    theme(S().ambientDark !== false);
+    theme(S().ambientTheme ?? DEF.ambientTheme);
     if (!root) build();
     place();
     if (!tick) tick = setInterval(place, 400);
   }
 
   function stop() {
-    theme(false);
+    theme('');
     clearInterval(tick);
     tick = 0;
     detach();
     root?.remove();
     drawn = false;
-    document.documentElement.classList.remove('byl-amb', 'byl-amb-head', 'byl-amb-scrolled');
+    html.classList.remove('byl-amb', 'byl-amb-head', 'byl-amb-scrolled', 'byl-amb-noscroll');
   }
 
   // Called when the page or a setting changes.
@@ -464,19 +532,7 @@
   // Like the reference extension: a button next to ⚙ opens the settings over
   // the video. Dragging a slider shows the change at once; letting go saves.
   const ICON = 'M20 15.31 23.31 12 20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69zM12 18V6c3.31 0 6 2.69 6 6s-2.69 6-6 6z';
-  const SLIDERS = [
-    ['ambientBlur', 'Độ mờ', 0, 100, 1, 30],
-    ['ambientSpread', 'Độ lan', 0, 400, 5, 50],
-    ['ambientBrightness', 'Độ sáng', 0, 200, 5, 100],
-    ['ambientContrast', 'Độ tương phản', 0, 200, 5, 100],
-    ['ambientSaturation', 'Độ bão hoà', 0, 200, 5, 100],
-    ['ambientShadow', 'Bóng quanh video', 0, 100, 5, 20],
-  ];
-  const SWITCHES = [
-    ['ambientDark', 'Giao diện tối khi bật ánh sáng', true],
-    ['ambientHeader', 'Thanh trên cùng trong suốt', true],
-    ['ambientBars', 'Phóng to để bỏ viền đen', false],
-  ];
+  const folded = new Set(BYL.AMBIENT.filter((sec) => !sec.open).map((sec) => sec.title));
   let btn = null;
   let menu = null;
 
@@ -494,19 +550,29 @@
         padding: 8px 0; border-radius: 12px; background: rgba(28,28,28,.9); backdrop-filter: blur(12px); color: #eee;
         font: 500 13px/1.3 "YouTube Sans", Roboto, Arial, sans-serif; text-shadow: none; scrollbar-width: thin; user-select: none; }
       #byl-amb-menu[hidden] { display: none; }
-      #byl-amb-menu h3 { margin: 0; padding: 8px 16px 4px; font-size: 12px; font-weight: 500; color: #aaa; text-transform: uppercase; letter-spacing: .4px; }
+      #byl-amb-menu h3 { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 10px 16px 6px; font-size: 12px; font-weight: 500;
+        color: #aaa; text-transform: uppercase; letter-spacing: .4px; cursor: pointer; }
+      #byl-amb-menu h3:first-child { cursor: default; }
+      #byl-amb-menu h3 + .sec { padding-bottom: 4px; }
+      #byl-amb-menu h3:not(:first-child) { border-top: 1px solid rgba(255,255,255,.1); }
+      #byl-amb-menu h3:not(:first-child)::after { content: "▾"; font-size: 14px; transition: transform .15s; }
+      #byl-amb-menu h3.fold::after { transform: rotate(-90deg); }
+      #byl-amb-menu h3.fold + .sec { display: none; }
       #byl-amb-menu label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; cursor: pointer; }
       #byl-amb-menu label:hover { background: rgba(255,255,255,.08); }
-      #byl-amb-menu label.slider { flex-wrap: wrap; row-gap: 4px; }
-      #byl-amb-menu label.slider input { flex: 1 0 100%; margin: 0; accent-color: #f00; cursor: pointer; }
+      #byl-amb-menu label.range { flex-wrap: wrap; row-gap: 4px; }
+      #byl-amb-menu .rng { display: contents; }
+      #byl-amb-menu .rng input { order: 3; flex: 1 0 100%; margin: 0; accent-color: #f00; cursor: pointer; }
       #byl-amb-menu output { color: #aaa; font-variant-numeric: tabular-nums; }
+      #byl-amb-menu select { font: inherit; color: #eee; background: rgba(255,255,255,.1); border: 0; border-radius: 6px; padding: 4px 6px; cursor: pointer; }
+      #byl-amb-menu select option { background: #222; }
       #byl-amb-menu .sw { appearance: none; width: 34px; height: 14px; border-radius: 7px; background: rgba(255,255,255,.3); position: relative; margin: 0 4px 0 0; cursor: pointer; flex: none; }
       #byl-amb-menu .sw::after { content: ""; position: absolute; top: -3px; left: -4px; width: 20px; height: 20px; border-radius: 50%; background: #bbb;
         box-shadow: 0 1px 3px rgba(0,0,0,.5); transition: left .15s; }
       #byl-amb-menu .sw:checked { background: rgba(255,0,0,.5); }
       #byl-amb-menu .sw:checked::after { left: 18px; background: #f00; }
-      #byl-amb-menu .sub { transition: opacity .15s; }
-      #byl-amb-menu.off .sub { opacity: .45; }
+      #byl-amb-menu label, #byl-amb-menu h3 { transition: opacity .15s; }
+      #byl-amb-menu.off label:not([data-amb=ambient]), #byl-amb-menu.off h3:not(:first-child) { opacity: .45; }
       #byl-amb-menu .reset { display: block; margin: 6px 16px 4px auto; padding: 6px 12px; border: 0; border-radius: 16px; background: rgba(255,255,255,.1);
         color: #eee; font: inherit; cursor: pointer; }
       #byl-amb-menu .reset:hover { background: rgba(255,255,255,.2); }`;
@@ -547,59 +613,53 @@
     menu.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu());
   }
 
+  // The groups of src/ambient-config.js; all but the first two folded, as
+  // left last time. Dragging shows the change at once (no save: storage.sync
+  // limits writes), letting go saves.
   function fillMenu() {
-    const s = S();
-    const head = document.createElement('h3');
-    head.textContent = L('Ánh sáng nền');
-    const row = (cls, text, input, out) => {
-      const l = document.createElement('label');
-      l.className = cls;
-      const span = document.createElement('span');
-      span.textContent = L(text);
-      l.append(span, ...(out ? [out] : []), input);
-      return l;
-    };
-    const sw = (key, def) => {
-      const i = document.createElement('input');
-      i.type = 'checkbox';
-      i.className = 'sw';
-      i.checked = s[key] ?? def;
-      i.addEventListener('change', () => {
-        BYL.settings.set({ [key]: i.checked });
-        if (key === 'ambient') menu.classList.toggle('off', !i.checked);
-        update();
+    const get = (k) => S()[k] ?? DEF[k];
+    const set = (k, v, done) => {
+      BYL.settings.value[k] = v;
+      if (k === 'ambient') {
+        menu.classList.toggle('off', !v);
         ensureBtn();
-      });
-      return i;
+      }
+      if (done) {
+        BYL.settings.set({ [k]: v });
+        if (k === 'ambient' || k === 'ambientTheme' || k.startsWith('ambientIn')) return update();
+      }
+      fadeKey = '';
+      if (tick) place();
     };
-    const rows = [head, row('', 'Màu video toả ra xung quanh', sw('ambient', false))];
-    for (const [key, text, min, max, stepv, def] of SLIDERS) {
-      const i = document.createElement('input');
-      Object.assign(i, { type: 'range', min, max, step: stepv, value: s[key] ?? def });
-      const out = document.createElement('output');
-      const show = () => (out.textContent = i.value + '%');
-      show();
-      // Live while dragging (no save: storage.sync limits writes), saved on release.
-      i.addEventListener('input', () => {
-        show();
-        BYL.settings.value[key] = Number(i.value);
-        if (tick) place();
-      });
-      i.addEventListener('change', () => BYL.settings.set({ [key]: Number(i.value) }));
-      rows.push(row('slider sub', text, i, out));
+    const rows = [];
+    for (const sec of BYL.AMBIENT) {
+      const head = document.createElement('h3');
+      head.textContent = L(sec.title);
+      const box = document.createElement('div');
+      box.className = 'sec';
+      box.append(...sec.items.map((it) => BYL.ambientControl(it, get, set)));
+      if (rows.length) {
+        head.classList.toggle('fold', folded.has(sec.title));
+        head.addEventListener('click', () => {
+          head.classList.toggle('fold');
+          if (head.classList.contains('fold')) folded.add(sec.title);
+          else folded.delete(sec.title);
+        });
+      }
+      rows.push(head, box);
     }
-    for (const [key, text, def] of SWITCHES) rows.push(row('sub', text, sw(key, def)));
     const reset = document.createElement('button');
     reset.className = 'reset';
     reset.textContent = L('Đặt lại');
     reset.addEventListener('click', () => {
-      const back = Object.fromEntries([...SLIDERS.map((x) => [x[0], x[5]]), ...SWITCHES.map((x) => [x[0], x[2]])]);
-      BYL.settings.set(back).then(() => (update(), fillMenu()));
+      const back = { ...DEF };
+      delete back.ambient;
       Object.assign(BYL.settings.value, back);
+      BYL.settings.set(back).then(() => (update(), fillMenu()));
     });
     rows.push(reset);
     menu.replaceChildren(...rows);
-    menu.classList.toggle('off', !s.ambient);
+    menu.classList.toggle('off', !S().ambient);
   }
 
   function openMenu() {

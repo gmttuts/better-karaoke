@@ -51,6 +51,7 @@
         "src/lang/fr.js",
         "src/lang/de.js",
         "src/lang/ru.js",
+        "src/ambient-config.js",
         "src/content/util.js",
         "src/content/history.js",
         "src/content/youtube.js",

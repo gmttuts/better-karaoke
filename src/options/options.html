@@ -51,7 +51,19 @@
     input[type=range] { width: 130px; accent-color: var(--accent); cursor: pointer; margin: 0; }
     .rng { display: inline-flex; align-items: center; gap: 8px; }
     .rng output { width: 38px; text-align: right; font-size: 12px; color: var(--fg2); font-variant-numeric: tabular-nums; }
-    body.amb-off .amb label.sub { opacity: .4; pointer-events: none; }
+    body.amb-off .amb label:not([data-amb=ambient]), body.amb-off .amb summary { opacity: .4; pointer-events: none; }
+    .amb label.range { flex-wrap: wrap; }
+    .amb label.range .rng { margin-left: auto; }
+    .amb select { height: 32px; font-size: 13px; }
+    .amb details { border-top: 1px solid var(--line); }
+    .amb summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; list-style: none;
+      font-size: 13px; font-weight: 500; color: var(--fg2); user-select: none; }
+    .amb summary::-webkit-details-marker { display: none; }
+    .amb summary::after { content: ''; width: 20px; height: 20px; background: currentColor; transition: transform .15s;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E") center / contain no-repeat; }
+    .amb details[open] summary::after { transform: rotate(180deg); }
+    .amb details label:first-of-type { border-top: 0; }
+    .amb .reset { height: 32px; margin: 8px 0 0 auto; display: flex; font-size: 13px; }
     select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     .opt.lang label { flex-direction: column; align-items: stretch; gap: 8px; cursor: default; }
     .opt.lang select { width: 100%; }
@@ -101,18 +113,7 @@
   </div>
 
   <h2>Ánh sáng nền</h2>
-  <div class="opt amb">
-    <label title="Màu của video toả ra khắp trang, như đèn hắt sau màn hình. Không chạy ở chế độ toàn màn hình và Shorts">Màu video toả ra xung quanh <input type="checkbox" class="sw" data-k="ambient"></label>
-    <label class="sub">Độ mờ <span class="rng"><input type="range" min="0" max="100" step="1" data-k="ambientBlur"><output></output></span></label>
-    <label class="sub">Độ lan <span class="rng"><input type="range" min="0" max="400" step="5" data-k="ambientSpread"><output></output></span></label>
-    <label class="sub">Độ sáng <span class="rng"><input type="range" min="0" max="200" step="5" data-k="ambientBrightness"><output></output></span></label>
-    <label class="sub">Độ tương phản <span class="rng"><input type="range" min="0" max="200" step="5" data-k="ambientContrast"><output></output></span></label>
-    <label class="sub">Độ bão hoà <span class="rng"><input type="range" min="0" max="200" step="5" data-k="ambientSaturation"><output></output></span></label>
-    <label class="sub">Bóng quanh video <span class="rng"><input type="range" min="0" max="100" step="5" data-k="ambientShadow"><output></output></span></label>
-    <label class="sub">Giao diện tối khi bật ánh sáng <input type="checkbox" class="sw" data-k="ambientDark"></label>
-    <label class="sub">Thanh trên cùng trong suốt <input type="checkbox" class="sw" data-k="ambientHeader"></label>
-    <label class="sub" title="Video có viền đen in sẵn trong hình: phóng to cho hình lấp đầy khung (cắt bớt mép)">Phóng to để bỏ viền đen <input type="checkbox" class="sw" data-k="ambientBars"></label>
-  </div>
+  <div class="opt amb" id="amb"><!-- filled from src/ambient-config.js by options.js --></div>
 
   <div class="opt lang">
     <label>🌐 Ngôn ngữ / Language
@@ -150,6 +151,7 @@
   <script src="../lang/fr.js"></script>
   <script src="../lang/de.js"></script>
   <script src="../lang/ru.js"></script>
+  <script src="../ambient-config.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

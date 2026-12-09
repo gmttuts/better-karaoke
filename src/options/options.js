@@ -16,16 +16,7 @@ const DEFAULTS = {
   captionSync: false,
   karaokeAuto: false,
   commentPages: 5,
-  ambient: false,
-  ambientBlur: 30,
-  ambientSpread: 50,
-  ambientBrightness: 100,
-  ambientContrast: 100,
-  ambientSaturation: 100,
-  ambientShadow: 20,
-  ambientDark: true,
-  ambientHeader: true,
-  ambientBars: false,
+  ...BYL.ambientDefaults(),
 };
 
 document.getElementById('ver').textContent = 'v' + chrome.runtime.getManifest().version;
@@ -37,8 +28,48 @@ let timer;
 // Each language under its own name, so anyone can find theirs.
 for (const [code, name] of BYL.LANGS) document.querySelector('[data-k="uiLang"]').append(new Option(name, code));
 
+// Ánh sáng nền: the groups of src/ambient-config.js, the first open, the
+// others folded. Saved when a slider is let go (storage.sync limits writes).
+function fillAmbient(values) {
+  const box = document.getElementById('amb');
+  const get = (k) => values[k];
+  const set = async (k, v, done) => {
+    values[k] = v;
+    if (k === 'ambient') document.body.classList.toggle('amb-off', !v);
+    if (!done) return;
+    await chrome.storage.sync.set({ [k]: v });
+    saved.textContent = L('Đã lưu.');
+    clearTimeout(timer);
+    timer = setTimeout(() => (saved.textContent = ''), 2000);
+  };
+  box.replaceChildren();
+  BYL.AMBIENT.forEach((sec, n) => {
+    const rows = sec.items.map((it) => BYL.ambientControl(it, get, set));
+    if (!n) return box.append(...rows);
+    const d = document.createElement('details');
+    d.open = !!sec.open;
+    const sum = document.createElement('summary');
+    sum.textContent = L(sec.title);
+    d.append(sum, ...rows);
+    box.append(d);
+  });
+  const reset = document.createElement('button');
+  reset.className = 'reset';
+  reset.textContent = L('Đặt lại');
+  reset.addEventListener('click', async () => {
+    const back = BYL.ambientDefaults();
+    delete back.ambient;
+    await chrome.storage.sync.set(back);
+    Object.assign(values, back);
+    fillAmbient(values);
+  });
+  box.append(reset);
+  document.body.classList.toggle('amb-off', !values.ambient);
+}
+
 chrome.storage.sync.get(DEFAULTS).then((values) => {
   BYL.setLang(values.uiLang);
+  fillAmbient(values);
   BYL.localizePage();
   tidy();
   for (const input of document.querySelectorAll('[data-k]')) {
@@ -46,7 +77,6 @@ chrome.storage.sync.get(DEFAULTS).then((values) => {
     if (input.type === 'checkbox') input.checked = !!values[k];
     else input.value = values[k];
     if (k === 'enabled') document.body.classList.toggle('off', !input.checked);
-    if (k === 'ambient') document.body.classList.toggle('amb-off', !input.checked);
     // Sliders show their value as they move (and save when let go).
     const out = input.type === 'range' && input.parentElement.querySelector('output');
     const show = () => out && (out.textContent = input.value + '%');
@@ -60,7 +90,6 @@ chrome.storage.sync.get(DEFAULTS).then((values) => {
       }
       await chrome.storage.sync.set({ [k]: v });
       if (k === 'enabled') document.body.classList.toggle('off', !v);
-      if (k === 'ambient') document.body.classList.toggle('amb-off', !v);
       // The page's text was swapped once on load: reload it in the new language.
       if (k === 'uiLang') return location.reload();
       // These two reach open YouTube tabs right away (main.js listens).
